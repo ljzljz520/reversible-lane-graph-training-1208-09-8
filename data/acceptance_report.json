@@ -1,0 +1,1636 @@
+{
+  "format": "tidalnet/acceptance-report/1",
+  "elapsed_s": 2.5,
+  "overall_pass": true,
+  "checks": [
+    {
+      "id": "DATA-90",
+      "name": "实测行程恰好 90 对且字段完整",
+      "pass": true,
+      "detail": "trips=90 regimes={'before': 40, 'after': 40, 'boundary': 10}"
+    },
+    {
+      "id": "DATA-SPAN",
+      "name": "行程覆盖换向之前/之后/边界三类",
+      "pass": true,
+      "detail": "{\"before\": 40, \"after\": 40, \"boundary\": 10}"
+    },
+    {
+      "id": "DATA-SCEN",
+      "name": "附加情景齐全（10 撞上换向 + 8 错过入口平行线）",
+      "pass": true,
+      "detail": "scenarios=18"
+    },
+    {
+      "id": "CORE-ORACLE",
+      "name": "原生 TD-Dijkstra 与 Python 裁判时长一致",
+      "pass": true,
+      "detail": "compared=90 max_abs_diff_s=0.00e+00"
+    },
+    {
+      "id": "CORE-HYBRID",
+      "name": "站对索引混合查询与精确 TD 时长一致",
+      "pass": true,
+      "detail": "mismatches=0"
+    },
+    {
+      "id": "TRAIN-CONSIST",
+      "name": "分区/合批预测时长最大差距 <= 0.04 分钟",
+      "pass": true,
+      "detail": "max_gap=0.000000 min (0.0000 s) over 90 trips",
+      "max_gap_min": 0.0
+    },
+    {
+      "id": "TRAIN-FIT-BATCH",
+      "name": "合批模型对 90 条实测的拟合精度",
+      "pass": true,
+      "detail": "MAE=0.697s P95=1.844s max=2.049s path_match=88/90"
+    },
+    {
+      "id": "TRAIN-FIT-PART",
+      "name": "分区合并模型对 90 条实测的拟合精度",
+      "pass": true,
+      "detail": "MAE=0.697s P95=1.844s path_match=88/90"
+    },
+    {
+      "id": "SAFE-MERGE-EXACT",
+      "name": "常规席位钟差(+5/-3s)合并结果与权威底图逐秒一致",
+      "pass": true,
+      "detail": "scanned=6266 mismatches=0 false_pass=0"
+    },
+    {
+      "id": "SAFE-SKEW-EXTREME",
+      "name": "极端钟差(±60s)下已禁行方向绝不被标为可通行",
+      "pass": true,
+      "detail": "scanned=9386 false_pass=0 exact_mismatch=0"
+    },
+    {
+      "id": "SAFE-CONSERVATIVE",
+      "name": "保守交集合并满足 可通行=>权威可通行（无错标）",
+      "pass": true,
+      "detail": "hazard_violations=0"
+    },
+    {
+      "id": "SCEN-CROSS",
+      "name": "10 个出发合法/途中撞换向：TD 路径全合法且冻结基线被证伪 (10/10)",
+      "pass": true,
+      "detail": "passed=10/10"
+    },
+    {
+      "id": "SCEN-MISS",
+      "name": "8 个错过入口对照：入口时刻方向禁行且改走替代路线 (8/8)",
+      "pass": true,
+      "detail": "passed=8/8"
+    },
+    {
+      "id": "ANN-MERGE",
+      "name": "3 条晚发公告已合并为新版本（封路/换向时刻/新增连线）",
+      "pass": true,
+      "detail": "changed=18 added=2 shifted=1"
+    },
+    {
+      "id": "ANN-REVERIFY",
+      "name": "全部受影响路线按新版逐边复验且无非法路径",
+      "pass": true,
+      "detail": "routes=110 affected=62 replanned=30 invalid_new=0"
+    },
+    {
+      "id": "ANN-CLOSURE-TARGET",
+      "name": "封路公告目标边在生效后迫使路线改道且新路径合法",
+      "pass": true,
+      "detail": "targets=2 ANN1-TARGET-44:changed=True,valid=True; ANN1-TARGET-45:changed=True,valid=True"
+    },
+    {
+      "id": "PERF-QPS",
+      "name": "聚合吞吐 >= 5000 站对查询/秒",
+      "pass": true,
+      "detail": "qps=7402.7 over 0.675s (index=4621, td_fallback=379)"
+    },
+    {
+      "id": "PERF-P95-BEFORE",
+      "name": "换向之前 P95 延迟 <= 100ms",
+      "pass": true,
+      "detail": "p95=6.9072ms p50=0.0069ms max=26.5719ms"
+    },
+    {
+      "id": "PERF-P95-AFTER",
+      "name": "换向之后 P95 延迟 <= 100ms",
+      "pass": true,
+      "detail": "p95=0.02ms p50=0.0065ms max=0.0672ms"
+    },
+    {
+      "id": "PERF-EXACT-FALLBACK",
+      "name": "精确 TD 回退（含跨换向）单查询 P95 <= 100ms",
+      "pass": true,
+      "detail": "p95=7.409ms max=14.233ms"
+    }
+  ],
+  "sections": {
+    "core": {
+      "oracle_max_diff_s": 0.0,
+      "hybrid_mismatches": 0,
+      "backend": "native-hybrid"
+    },
+    "training": {
+      "batch_fit": {
+        "n": 90,
+        "mae_s": 0.697,
+        "rmse_s": 0.899,
+        "max_abs_error_s": 2.049,
+        "p95_abs_error_s": 1.844,
+        "path_match_count": 88,
+        "path_match_ratio": 0.9778
+      },
+      "partition_fit": {
+        "n": 90,
+        "mae_s": 0.697,
+        "rmse_s": 0.899,
+        "max_abs_error_s": 2.049,
+        "p95_abs_error_s": 1.844,
+        "path_match_count": 88,
+        "path_match_ratio": 0.9778
+      },
+      "consistency": {
+        "compared": 90,
+        "max_gap_s": 0.0,
+        "max_gap_min": 0.0,
+        "tolerance_min": 0.04,
+        "pass": true,
+        "worst_trip": null
+      },
+      "partition_report": {
+        "seats": [
+          {
+            "seat": "seat-A-morning",
+            "records": 45,
+            "clock_skew_s": 5.0,
+            "inferred_flip_s": 27005.0,
+            "edges_calibrated": 55
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "records": 45,
+            "clock_skew_s": -3.0,
+            "inferred_flip_s": 26997.0,
+            "edges_calibrated": 64
+          }
+        ],
+        "boundary_conflicts_rejected": 52,
+        "conflicts": [
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 18,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 18,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 19,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 19,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 52,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 52,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 53,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 53,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 68,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 68,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 69,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 69,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 72,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 72,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 73,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 73,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 76,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 76,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 77,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 77,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 80,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 80,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 81,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 81,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 84,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 84,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 85,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 85,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 86,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 86,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 87,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 87,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 88,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 88,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 89,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 89,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 92,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 92,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 93,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 93,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 96,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 96,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 97,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 97,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 120,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 120,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 121,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 121,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 154,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                0.0,
+                27005.0
+              ]
+            ],
+            "widens_banned": [
+              27004.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 154,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                0.0,
+                26997.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              26998.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-A-morning",
+            "edge_id": 155,
+            "inferred_flip": 27005.0,
+            "clock_skew_s": 5.0,
+            "claim_windows": [
+              [
+                27005.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [],
+            "tightens_allowed": [
+              27004.0
+            ],
+            "resolution": "authoritative base interval retained; claim logged"
+          },
+          {
+            "seat": "seat-B-afternoon",
+            "edge_id": 155,
+            "inferred_flip": 26997.0,
+            "clock_skew_s": -3.0,
+            "claim_windows": [
+              [
+                26997.0,
+                86400.0
+              ]
+            ],
+            "widens_banned": [
+              26997.5
+            ],
+            "tightens_allowed": [],
+            "resolution": "authoritative base interval retained; claim logged"
+          }
+        ],
+        "policy": "time-calibrated base intervals authoritative; skewed seat claims logged and never allowed to widen a ban"
+      }
+    },
+    "safety": {
+      "scan_normal": {
+        "scanned": 6266,
+        "false_pass": []
+      },
+      "scan_extreme": {
+        "scanned": 9386,
+        "false_pass": 0,
+        "exact_mismatches": 0
+      },
+      "hazard_violations": 0,
+      "conflicts_rejected": 52
+    },
+    "scenarios": [
+      {
+        "id": "X01",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 71.74,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          18,
+          52,
+          86,
+          118,
+          124,
+          153
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X02",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 80.07,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          18,
+          52,
+          86,
+          120,
+          152,
+          158,
+          179
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X03",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 61.42,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X04",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 61.43,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          157,
+          153
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X05",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 83.07,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 3,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X06",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 62.03,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          16,
+          20,
+          26,
+          60,
+          94,
+          128
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X07",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 81.71,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          146,
+          174,
+          176
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 2,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X08",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 81.6,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          162,
+          181,
+          179
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 2,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X09",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 68.36,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          76,
+          80,
+          86,
+          118,
+          122,
+          95
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 1,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "X10",
+        "kind": "depart_legal_hit_reversal",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 128.68,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          68,
+          72,
+          76,
+          80,
+          84,
+          57,
+          54,
+          58,
+          62,
+          66
+        ],
+        "violations": [],
+        "frozen_valid": false,
+        "frozen_violations": 3,
+        "differs_from_frozen": true,
+        "duration_matches_reference": true
+      },
+      {
+        "id": "P01",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 82.83,
+        "engine": "native-index",
+        "via_index": true,
+        "edges": [
+          13,
+          9,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P02",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 103.11,
+        "engine": "native-index",
+        "via_index": true,
+        "edges": [
+          13,
+          9,
+          10,
+          44,
+          78,
+          112,
+          146,
+          174,
+          176
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P03",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 81.1,
+        "engine": "native-index",
+        "via_index": true,
+        "edges": [
+          78,
+          112,
+          144,
+          148,
+          152,
+          156,
+          129,
+          95
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P04",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 116.6,
+        "engine": "native-index",
+        "via_index": true,
+        "edges": [
+          70,
+          104,
+          136,
+          140,
+          144,
+          148,
+          152,
+          156,
+          129,
+          95
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P05",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 61.42,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P06",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 61.43,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          157,
+          153
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P07",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 83.07,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      },
+      {
+        "id": "P08",
+        "kind": "missed_entrance_parallel",
+        "status": "ok",
+        "valid": true,
+        "duration_s": 41.8,
+        "engine": "native-td-fallback",
+        "via_index": false,
+        "edges": [
+          16,
+          20,
+          26,
+          60
+        ],
+        "violations": [],
+        "entrance_legal_at_miss_time": false,
+        "avoids_entrance": true,
+        "differs_from_intent": true,
+        "miss_delta_s": 4.0
+      }
+    ],
+    "announcements": {
+      "version_id": "v2-announced",
+      "total_routes": 110,
+      "affected": 62,
+      "replanned": 30,
+      "unchanged": 48,
+      "invalid_under_new_version": 0,
+      "changed_edge_ids": [
+        44,
+        45,
+        68,
+        69,
+        72,
+        73,
+        76,
+        77,
+        80,
+        81,
+        84,
+        85,
+        88,
+        89,
+        92,
+        93,
+        96,
+        97
+      ],
+      "added_edge_ids": [
+        186,
+        187
+      ],
+      "shifted_segments": [
+        {
+          "announcement": "ANN-002",
+          "segment": "C2-Midtown",
+          "new_flip_s": 28800.0,
+          "edges": 16
+        }
+      ],
+      "notes": [
+        "ANN-001: window override on 2 edges",
+        "ANN-002: C2-Midtown flip -> 28800s (16 arcs)",
+        "ANN-003: added 2 directed edges"
+      ],
+      "target_rows": [
+        {
+          "ref": "ANN1-TARGET-44",
+          "kind": "announcement-target",
+          "origin": "n11",
+          "destination": "n20",
+          "depart_s": 31200.0,
+          "affected": true,
+          "touches_patched_edge": true,
+          "route_changed": true,
+          "old_edges": [
+            44
+          ],
+          "new_edges": [
+            42,
+            48,
+            77
+          ],
+          "old_duration_s": 10.21,
+          "new_duration_s": 42.04,
+          "new_valid_under_version": true,
+          "new_status": "ok"
+        },
+        {
+          "ref": "ANN1-TARGET-45",
+          "kind": "announcement-target",
+          "origin": "n20",
+          "destination": "n11",
+          "depart_s": 31200.0,
+          "affected": true,
+          "touches_patched_edge": true,
+          "route_changed": true,
+          "old_edges": [
+            45
+          ],
+          "new_edges": [
+            73,
+            41,
+            38
+          ],
+          "old_duration_s": 9.74,
+          "new_duration_s": 43.26,
+          "new_valid_under_version": true,
+          "new_status": "ok"
+        }
+      ]
+    },
+    "performance": {
+      "kind": "engine-pool",
+      "bin": "/workspace/data/big_map_402x250.tnb",
+      "workers": 4,
+      "queries": 5000,
+      "wall_s": 0.675,
+      "worker_busy_max_s": 0.673,
+      "qps": 7402.7,
+      "worker_saturated_qps": 7432.6,
+      "unreachable": 0,
+      "index_hits": 4621,
+      "dijkstra_fallbacks": 379,
+      "overall_p95_ms": 2.8973,
+      "regimes": {
+        "before": {
+          "count": 2500,
+          "p50_ms": 0.0069,
+          "p95_ms": 6.9072,
+          "p99_ms": 15.6753,
+          "max_ms": 26.5719,
+          "mean_ms": 0.9591
+        },
+        "after": {
+          "count": 2500,
+          "p50_ms": 0.0065,
+          "p95_ms": 0.02,
+          "p99_ms": 0.0345,
+          "max_ms": 0.0672,
+          "mean_ms": 0.0083
+        }
+      },
+      "gate": {
+        "qps_ge_5000": true,
+        "before_p95_le_100ms": true,
+        "after_p95_le_100ms": true,
+        "pass": true
+      },
+      "exact_td_probe": {
+        "queries": 300,
+        "p50_ms": 1.468,
+        "p95_ms": 7.409,
+        "p99_ms": 10.372,
+        "max_ms": 14.233
+      }
+    }
+  }
+}

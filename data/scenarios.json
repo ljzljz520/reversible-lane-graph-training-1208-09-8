@@ -1,0 +1,1355 @@
+{
+  "format": "tidalnet/scenarios/1",
+  "count": 18,
+  "scenarios": [
+    {
+      "scenario_id": "X01",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 4,
+      "destination_id": 40,
+      "depart_s": 26973.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          18,
+          52,
+          86,
+          118,
+          124,
+          153
+        ],
+        "nodes": [
+          4,
+          13,
+          22,
+          31,
+          32,
+          41,
+          40
+        ],
+        "duration_s": 71.74,
+        "entries_s": [
+          26973.0,
+          26981.97,
+          26991.47,
+          27000.56,
+          27016.56,
+          27034.5
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          18,
+          52,
+          86,
+          120
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 120 (31->40) at t=27000.6: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X02",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_NORTH_GATE",
+      "origin_id": 4,
+      "destination_id": 49,
+      "depart_s": 26964.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          18,
+          52,
+          86,
+          120,
+          152,
+          158,
+          179
+        ],
+        "nodes": [
+          4,
+          13,
+          22,
+          31,
+          40,
+          41,
+          50,
+          49
+        ],
+        "duration_s": 80.07,
+        "entries_s": [
+          26964.0,
+          26972.97,
+          26982.47,
+          26991.56,
+          27000.94,
+          27011.28,
+          27028.55
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          18,
+          52,
+          86,
+          120,
+          154
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 154 (40->49) at t=27000.9: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X03",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_WEST",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 2,
+      "destination_id": 40,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "nodes": [
+          2,
+          11,
+          20,
+          29,
+          38,
+          39,
+          40
+        ],
+        "duration_s": 61.42,
+        "entries_s": [
+          26955.0,
+          26964.36,
+          26974.58,
+          26984.88,
+          26994.95,
+          27005.61
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          10,
+          44,
+          76,
+          80,
+          86,
+          120
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 120 (31->40) at t=27001.2: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X04",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_EAST",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 6,
+      "destination_id": 40,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          157,
+          153
+        ],
+        "nodes": [
+          6,
+          15,
+          24,
+          33,
+          42,
+          41,
+          40
+        ],
+        "duration_s": 61.43,
+        "entries_s": [
+          26955.0,
+          26965.07,
+          26975.27,
+          26984.8,
+          26995.5,
+          27006.2
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          21,
+          17,
+          18,
+          52,
+          86,
+          120
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 120 (31->40) at t=27002.7: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X05",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_PORT",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 0,
+      "destination_id": 40,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "nodes": [
+          0,
+          1,
+          2,
+          11,
+          20,
+          29,
+          38,
+          39,
+          40
+        ],
+        "duration_s": 83.07,
+        "entries_s": [
+          26955.0,
+          26965.62,
+          26976.65,
+          26986.01,
+          26996.22,
+          27006.52,
+          27016.6,
+          27027.26
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          76,
+          80,
+          86,
+          120
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 80 (21->22) at t=27005.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 86 (22->31) at t=27005.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27005.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X06",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_NORTH_EAST",
+      "origin_id": 4,
+      "destination_id": 42,
+      "depart_s": 26973.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          16,
+          20,
+          26,
+          60,
+          94,
+          128
+        ],
+        "nodes": [
+          4,
+          5,
+          6,
+          15,
+          24,
+          33,
+          42
+        ],
+        "duration_s": 62.03,
+        "entries_s": [
+          26973.0,
+          26983.59,
+          26994.53,
+          27004.6,
+          27014.8,
+          27024.33
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          18,
+          52,
+          84,
+          88,
+          94,
+          128
+        ],
+        "duration_s": 47.84,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 88 (23->24) at t=27000.6: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X07",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_WEST",
+      "destination": "ST_NORTH_GATE",
+      "origin_id": 2,
+      "destination_id": 49,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          146,
+          174,
+          176
+        ],
+        "nodes": [
+          2,
+          11,
+          20,
+          29,
+          38,
+          47,
+          48,
+          49
+        ],
+        "duration_s": 81.71,
+        "entries_s": [
+          26955.0,
+          26964.36,
+          26974.58,
+          26984.88,
+          26994.95,
+          27005.54,
+          27021.27
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          10,
+          44,
+          76,
+          80,
+          86,
+          120,
+          154
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 120 (31->40) at t=27001.2: no legal entry in ((0.0, 27000.0),)",
+          "edge 154 (40->49) at t=27001.2: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X08",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_EAST",
+      "destination": "ST_NORTH_GATE",
+      "origin_id": 6,
+      "destination_id": 49,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          162,
+          181,
+          179
+        ],
+        "nodes": [
+          6,
+          15,
+          24,
+          33,
+          42,
+          51,
+          50,
+          49
+        ],
+        "duration_s": 81.6,
+        "entries_s": [
+          26955.0,
+          26965.07,
+          26975.27,
+          26984.8,
+          26995.5,
+          27004.76,
+          27021.08
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          21,
+          17,
+          18,
+          52,
+          86,
+          120,
+          154
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 120 (31->40) at t=27002.7: no legal entry in ((0.0, 27000.0),)",
+          "edge 154 (40->49) at t=27002.7: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X09",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C2-Midtown",
+      "origin": "ST_WEST_MID",
+      "destination": "ST_EAST_MID",
+      "origin_id": 20,
+      "destination_id": 24,
+      "depart_s": 26974.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          76,
+          80,
+          86,
+          118,
+          122,
+          95
+        ],
+        "nodes": [
+          20,
+          21,
+          22,
+          31,
+          32,
+          33,
+          24
+        ],
+        "duration_s": 68.36,
+        "entries_s": [
+          26974.0,
+          26982.81,
+          26991.54,
+          27000.63,
+          27016.63,
+          27033.03
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          76,
+          80,
+          84,
+          88
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 88 (23->24) at t=27000.7: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "X10",
+      "kind": "depart_legal_hit_reversal",
+      "segment": "C2-Midtown",
+      "origin": "ST_WEST_GATE",
+      "destination": "ST_EAST_GATE",
+      "origin_id": 18,
+      "destination_id": 26,
+      "depart_s": 26955.0,
+      "reversal_s": 27000.0,
+      "reference_td": {
+        "edges": [
+          68,
+          72,
+          76,
+          80,
+          84,
+          57,
+          54,
+          58,
+          62,
+          66
+        ],
+        "nodes": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          14,
+          15,
+          16,
+          17,
+          26
+        ],
+        "duration_s": 128.68,
+        "entries_s": [
+          26955.0,
+          26964.57,
+          26973.55,
+          26982.36,
+          26991.09,
+          27000.23,
+          27017.61,
+          27034.02,
+          27051.55,
+          27068.23
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "frozen_baseline": {
+        "edges": [
+          68,
+          72,
+          76,
+          80,
+          84,
+          88,
+          92,
+          96
+        ],
+        "duration_s": NaN,
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 88 (23->24) at t=27000.2: no legal entry in ((0.0, 27000.0),)",
+          "edge 92 (24->25) at t=27000.2: no legal entry in ((0.0, 27000.0),)",
+          "edge 96 (25->26) at t=27000.2: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "frozen_path_invalid": true,
+        "td_differs_from_frozen": true
+      }
+    },
+    {
+      "scenario_id": "P01",
+      "kind": "missed_entrance_parallel",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 4,
+      "destination_id": 40,
+      "depart_s": 27004.0,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 18,
+      "prefix_travel_s": 0,
+      "direct_intent": {
+        "edges": [
+          18,
+          52,
+          86,
+          120
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 18 (4->13) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 52 (13->22) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 86 (22->31) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          13,
+          9,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "nodes": [
+          4,
+          3,
+          2,
+          11,
+          20,
+          29,
+          38,
+          39,
+          40
+        ],
+        "duration_s": 82.83,
+        "entries_s": [
+          27004.0,
+          27015.06,
+          27025.41,
+          27034.77,
+          27044.99,
+          27055.29,
+          27065.36,
+          27076.02
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P02",
+      "kind": "missed_entrance_parallel",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_NORTH_GATE",
+      "origin_id": 4,
+      "destination_id": 49,
+      "depart_s": 27004.0,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 18,
+      "prefix_travel_s": 0,
+      "direct_intent": {
+        "edges": [
+          18,
+          52,
+          86,
+          120,
+          154
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 18 (4->13) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 52 (13->22) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 86 (22->31) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 154 (40->49) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          13,
+          9,
+          10,
+          44,
+          78,
+          112,
+          146,
+          174,
+          176
+        ],
+        "nodes": [
+          4,
+          3,
+          2,
+          11,
+          20,
+          29,
+          38,
+          47,
+          48,
+          49
+        ],
+        "duration_s": 103.11,
+        "entries_s": [
+          27004.0,
+          27015.06,
+          27025.41,
+          27034.77,
+          27044.99,
+          27055.29,
+          27065.36,
+          27075.95,
+          27091.68
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P03",
+      "kind": "missed_entrance_parallel",
+      "segment": "C2-Midtown",
+      "origin": "ST_WEST_MID",
+      "destination": "ST_EAST_MID",
+      "origin_id": 20,
+      "destination_id": 24,
+      "depart_s": 27004.0,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 76,
+      "prefix_travel_s": 0,
+      "direct_intent": {
+        "edges": [
+          76,
+          80,
+          84,
+          88
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 76 (20->21) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 80 (21->22) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 84 (22->23) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 88 (23->24) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          78,
+          112,
+          144,
+          148,
+          152,
+          156,
+          129,
+          95
+        ],
+        "nodes": [
+          20,
+          29,
+          38,
+          39,
+          40,
+          41,
+          42,
+          33,
+          24
+        ],
+        "duration_s": 81.1,
+        "entries_s": [
+          27004.0,
+          27014.3,
+          27024.37,
+          27035.04,
+          27045.84,
+          27056.19,
+          27066.23,
+          27075.77
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P04",
+      "kind": "missed_entrance_parallel",
+      "segment": "C2-Midtown",
+      "origin": "ST_WEST_GATE",
+      "destination": "ST_EAST_MID",
+      "origin_id": 18,
+      "destination_id": 24,
+      "depart_s": 27004.0,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 68,
+      "prefix_travel_s": 0,
+      "direct_intent": {
+        "edges": [
+          68,
+          72,
+          76,
+          80,
+          84,
+          88
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 68 (18->19) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 72 (19->20) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 76 (20->21) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 80 (21->22) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 84 (22->23) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 88 (23->24) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          70,
+          104,
+          136,
+          140,
+          144,
+          148,
+          152,
+          156,
+          129,
+          95
+        ],
+        "nodes": [
+          18,
+          27,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          33,
+          24
+        ],
+        "duration_s": 116.6,
+        "entries_s": [
+          27004.0,
+          27020.54,
+          27037.64,
+          27048.43,
+          27059.87,
+          27070.53,
+          27081.34,
+          27091.68,
+          27101.73,
+          27111.26
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P05",
+      "kind": "missed_entrance_parallel",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_WEST",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 2,
+      "destination_id": 40,
+      "depart_s": 26966.9,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 86,
+      "prefix_travel_s": 37.12,
+      "direct_intent": {
+        "edges": [
+          10,
+          44,
+          76,
+          80,
+          86,
+          120
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 86 (22->31) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "nodes": [
+          2,
+          11,
+          20,
+          29,
+          38,
+          39,
+          40
+        ],
+        "duration_s": 61.42,
+        "entries_s": [
+          26966.88,
+          26976.25,
+          26986.46,
+          26996.76,
+          27006.83,
+          27017.5
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P06",
+      "kind": "missed_entrance_parallel",
+      "segment": "C1-Central",
+      "origin": "ST_SOUTH_EAST",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 6,
+      "destination_id": 40,
+      "depart_s": 26983.9,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 18,
+      "prefix_travel_s": 20.11,
+      "direct_intent": {
+        "edges": [
+          21,
+          17,
+          18,
+          52,
+          86,
+          120
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 18 (4->13) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 52 (13->22) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 86 (22->31) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          26,
+          60,
+          94,
+          128,
+          157,
+          153
+        ],
+        "nodes": [
+          6,
+          15,
+          24,
+          33,
+          42,
+          41,
+          40
+        ],
+        "duration_s": 61.43,
+        "entries_s": [
+          26983.89,
+          26993.95,
+          27004.16,
+          27013.69,
+          27024.39,
+          27035.08
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P07",
+      "kind": "missed_entrance_parallel",
+      "segment": "C1-Central",
+      "origin": "ST_PORT",
+      "destination": "ST_NORTH_HUB",
+      "origin_id": 0,
+      "destination_id": 40,
+      "depart_s": 26945.2,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 86,
+      "prefix_travel_s": 58.77,
+      "direct_intent": {
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          76,
+          80,
+          86,
+          120
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 86 (22->31) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 120 (31->40) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          0,
+          4,
+          10,
+          44,
+          78,
+          112,
+          144,
+          148
+        ],
+        "nodes": [
+          0,
+          1,
+          2,
+          11,
+          20,
+          29,
+          38,
+          39,
+          40
+        ],
+        "duration_s": 83.07,
+        "entries_s": [
+          26945.23,
+          26955.85,
+          26966.88,
+          26976.25,
+          26986.46,
+          26996.76,
+          27006.83,
+          27017.5
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    },
+    {
+      "scenario_id": "P08",
+      "kind": "missed_entrance_parallel",
+      "segment": "C2-Midtown",
+      "origin": "ST_SOUTH_HUB",
+      "destination": "ST_EAST_MID",
+      "origin_id": 4,
+      "destination_id": 24,
+      "depart_s": 26985.5,
+      "reversal_s": 27000.0,
+      "miss_delta_s": 4.0,
+      "direct_entrance_s": 27004.0,
+      "entrance_edge_id": 84,
+      "prefix_travel_s": 18.47,
+      "direct_intent": {
+        "edges": [
+          18,
+          52,
+          84,
+          88
+        ],
+        "valid_under_real_times": false,
+        "violations": [
+          "edge 84 (22->23) at t=27004.0: no legal entry in ((0.0, 27000.0),)",
+          "edge 88 (23->24) at t=27004.0: no legal entry in ((0.0, 27000.0),)"
+        ]
+      },
+      "reference_td": {
+        "edges": [
+          16,
+          20,
+          26,
+          60
+        ],
+        "nodes": [
+          4,
+          5,
+          6,
+          15,
+          24
+        ],
+        "duration_s": 41.8,
+        "entries_s": [
+          26985.53,
+          26996.12,
+          27007.06,
+          27017.13
+        ],
+        "legal": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "expect": {
+        "td_path_valid": true,
+        "direct_role0_rejected_at_entrance": true,
+        "td_avoids_entrance_edge": true,
+        "td_differs_from_direct_intent": true,
+        "uses_alternative_route": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "format": "tidalnet/announcements/1",
+  "count": 3,
+  "announcements": [
+    {
+      "id": "ANN-001",
+      "seat": "seat-A",
+      "kind": "window_override",
+      "title": "West Parallel construction closure (j1<->j2)",
+      "effective_s": 30600.0,
+      "description": "Both directions of x=300 between y=250 and y=400 closed from effective time.",
+      "edge_windows": {
+        "44": [
+          [
+            0.0,
+            30600.0
+          ]
+        ],
+        "45": [
+          [
+            0.0,
+            30600.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ANN-002",
+      "seat": "seat-B",
+      "kind": "tidal_flip_shift",
+      "segment": "C2-Midtown",
+      "new_flip_s": 28800.0,
+      "title": "C2 Midtown reversal delayed to 08:00",
+      "description": "Late announcement extends the eastbound morning phase by 30 minutes."
+    },
+    {
+      "id": "ANN-003",
+      "seat": "seat-A",
+      "kind": "edge_add",
+      "title": "New diagonal bypass link opened",
+      "description": "Adds a fast two-way connector between the southwest and northeast grid.",
+      "new_edges": [
+        {
+          "u": 12,
+          "v": 23,
+          "tt": 11.0,
+          "windows": [
+            [
+              0.0,
+              86400
+            ]
+          ],
+          "cls": "bypass",
+          "segment": "BYPASS-1",
+          "role": null
+        },
+        {
+          "u": 23,
+          "v": 12,
+          "tt": 11.0,
+          "windows": [
+            [
+              0.0,
+              86400
+            ]
+          ],
+          "cls": "bypass",
+          "segment": "BYPASS-1",
+          "role": null
+        }
+      ]
+    }
+  ]
+}

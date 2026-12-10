@@ -1,0 +1,11 @@
+{
+  "seed": 20261210,
+  "flip_s": 27000,
+  "flip_clock": "07:30:00",
+  "nodes": 54,
+  "edges": 186,
+  "stations": 14,
+  "measured_trips": 90,
+  "crossing_scenarios": 10,
+  "miss_scenarios": 8
+}

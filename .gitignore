@@ -23,3 +23,12 @@ __pycache__/
 *.log
 .env
 .env.*
+
+# TidalNet native build artifact (rebuilt by scripts/build_native.sh)
+tidalnet/_tncore.so
+*.o
+*.pyc
+
+# Generated large binary graphs (regenerable via `python -m tidalnet generate --big`)
+data/*.tnb
+data/*.meta.json

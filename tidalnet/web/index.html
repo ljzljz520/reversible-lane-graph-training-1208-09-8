@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潮汐车道动态方向训练地图 · TidalNet</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --brand: #1d4ed8; --brand-soft: #dbeafe;
+    --c1: #2563eb; --c2: #dc2626; --ok: #15803d; --ok-bg: #dcfce7;
+    --bad: #b91c1c; --bad-bg: #fee2e2; --warn: #b45309; --warn-bg: #fef3c7;
+    --route: #f59e0b; --shadow: 0 1px 3px rgba(15,23,42,.12), 0 8px 24px rgba(15,23,42,.08);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, Segoe UI, sans-serif;
+         background: #f1f5f9; color: var(--ink); font-size: 13px; }
+  header.topbar { background: linear-gradient(100deg, #0b1f4d, #1d4ed8); color: #fff; padding: 10px 18px;
+                  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header.topbar h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: .5px; }
+  header.topbar .sub { font-size: 11.5px; opacity: .82; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+           background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); white-space: nowrap; }
+  .badge.ok { background: #16a34a; border-color: #16a34a; }
+  .badge.warn { background: #d97706; border-color: #d97706; }
+  .spacer { flex: 1; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px; align-items: start; }
+  @media (max-width: 1180px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+  .card > h2 { margin: 0; padding: 10px 14px; font-size: 13.5px; border-bottom: 1px solid var(--line);
+               display: flex; align-items: center; gap: 8px; background: #f8fafc; }
+  .card > h2 .tag { font-size: 10.5px; font-weight: 600; color: var(--brand); background: var(--brand-soft);
+                    padding: 1px 7px; border-radius: 999px; }
+  .card .body { padding: 12px 14px; }
+  #mapWrap { position: relative; }
+  #map { display: block; width: 100%; height: 620px; background: #fbfdff; cursor: crosshair; touch-action: manipulation; }
+  .map-overlay { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.92); border: 1px solid var(--line);
+                 border-radius: 10px; padding: 8px 11px; box-shadow: var(--shadow); font-size: 12px; pointer-events: none; }
+  .map-overlay .clock { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .map-legend { position: absolute; right: 12px; bottom: 12px; background: rgba(255,255,255,.92); border: 1px solid var(--line);
+                border-radius: 10px; padding: 8px 10px; box-shadow: var(--shadow); font-size: 11px; line-height: 1.9; }
+  .lg-line { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  #tooltip { position: absolute; display: none; pointer-events: none; z-index: 30; background: #0f172a; color: #e2e8f0;
+             padding: 7px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.55; max-width: 260px; box-shadow: var(--shadow); }
+  .timebar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .timebar input[type=range] { flex: 1; min-width: 180px; accent-color: var(--brand); }
+  input[type=text], input[type=number], select { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: var(--ink); }
+  input[type=text].clock { width: 92px; font-variant-numeric: tabular-nums; text-align: center; }
+  button { font: inherit; font-weight: 600; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--brand);
+           background: var(--brand); color: #fff; cursor: pointer; transition: filter .12s, transform .05s; }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button.secondary { background: #fff; color: var(--brand); }
+  button.ghost { background: #f1f5f9; color: var(--ink); border-color: #cbd5e1; }
+  button.danger { background: var(--bad); border-color: var(--bad); }
+  button:disabled { opacity: .55; cursor: wait; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 9px; }
+  .row label { color: var(--muted); font-size: 12px; min-width: 42px; }
+  select { flex: 1; min-width: 0; max-width: 100%; }
+  .radio-pick { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+  .radio-pick label { min-width: 0; margin: 0; padding: 6px 10px; cursor: pointer; background: #f8fafc; color: var(--ink); font-size: 12px; }
+  .radio-pick input { display: none; }
+  .radio-pick label.on { background: var(--brand); color: #fff; }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .metric { background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+  .metric .k { font-size: 11px; color: var(--muted); }
+  .metric .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .metric .v small { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .gate { border-radius: 9px; padding: 9px 12px; font-weight: 600; margin: 8px 0; display: flex; gap: 8px; align-items: center; }
+  .gate.pass { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+  .gate.fail { background: var(--bad-bg); color: var(--bad); border: 1px solid #fca5a5; }
+  .gate.info { background: var(--brand-soft); color: var(--brand); border: 1px solid #bfdbfe; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: #f8fafc; }
+  .table-scroll { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+  .table-scroll.tall { max-height: 340px; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip { font-size: 11px; border-radius: 999px; padding: 3px 9px; border: 1px solid var(--line); background: #f8fafc; }
+  .chip.legal { background: var(--ok-bg); border-color: #86efac; color: var(--ok); font-weight: 600; }
+  .chip.ban { background: var(--bad-bg); border-color: #fca5a5; color: var(--bad); font-weight: 600; }
+  .seg-card { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-bottom: 7px; }
+  .seg-card .seg-name { font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #0f172a;
+           color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none;
+           transition: opacity .2s, transform .2s; z-index: 99; max-width: 80vw; box-shadow: var(--shadow); }
+  .toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+  .toast.err { background: #991b1b; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--brand); font-size: 12.5px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .mini-stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; }
+  .mini-stats div b { font-size: 15px; }
+  .section-note { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin: 6px 0 0; }
+  .loading { opacity: .6; pointer-events: none; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>潮汐车道 · 动态方向训练地图</h1>
+    <div class="sub">时间标定合法区间 · 逐边传播时刻 · 分区/合批训练 · 公告版本复验 · 40 万边性能门限</div>
+  </div>
+  <span class="badge" id="backendBadge">后端加载中…</span>
+  <span class="badge" id="versionBadge">v1 底图</span>
+  <div class="spacer"></div>
+  <span class="badge" id="healthBadge">—</span>
+</header>
+
+<div class="layout">
+  <!-- ============================ LEFT: MAP ============================ -->
+  <div>
+    <div class="card">
+      <h2>路网地图 <span class="tag" id="mapTag">demo 54 节点 / 186 有向边</span>
+        <span style="flex:1"></span>
+        <span class="small muted">点击地图上的节点可拾取起终点（右侧切换拾取目标）</span>
+      </h2>
+      <div class="body" style="padding:0">
+        <div id="mapWrap">
+          <canvas id="map"></canvas>
+          <div class="map-overlay">
+            <div class="clock" id="mapClock">07:25:00</div>
+            <div class="small muted" id="mapClockRegime">换向之前</div>
+            <div class="small" id="legalCounts"></div>
+          </div>
+          <div class="map-legend">
+            <div><span class="lg-line" style="background:#94a3b8"></span>普通道路（全天可通行）</div>
+            <div><span class="lg-line" style="background:#2563eb"></span>C1 中央大道潮汐走廊</div>
+            <div><span class="lg-line" style="background:#dc2626"></span>C2 中环大道潮汐走廊</div>
+            <div><span class="lg-line" style="background:repeating-linear-gradient(90deg,#ef4444 0 5px,transparent 5px 9px)"></span>当前时刻禁行方向（虚线）</div>
+            <div><span class="lg-line" style="background:#f59e0b;height:6px"></span>当前查询路径</div>
+          </div>
+          <div id="tooltip"></div>
+        </div>
+        <div class="timebar">
+          <strong class="small">时刻</strong>
+          <input type="range" id="timeSlider" min="0" max="86399" step="1" value="26700">
+          <input type="text" class="clock" id="clockInput" value="07:25:00" title="HH:MM:SS">
+          <button class="secondary" id="applyFlipBtn" title="把该时刻设为地图全局换向时刻（写入服务）">设为换向时刻</button>
+          <button class="ghost" id="resetFlipBtn">恢复 07:30</button>
+        </div>
+        <div class="body" style="padding-top:4px">
+          <div id="segStatus" class="chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>查询结果与逐边时间线 <span class="tag" id="routeEngineTag">尚未查询</span></h2>
+      <div class="body">
+        <div id="routeSummary"><p class="muted">选择起终点与时刻后点击「查询路径」。路径按每条边实际被进入的时刻校验合法区间，不会在出发时冻结方向。</p></div>
+        <div id="timelineWrap" style="display:none">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>#</th><th>边 ID</th><th>方向</th><th>进入时刻</th><th>离开时刻</th><th>耗时(s)</th><th>合法</th></tr></thead>
+              <tbody id="timelineBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================== RIGHT: CONTROLS =========================== -->
+  <div>
+    <div class="card">
+      <h2>起终点查询 <span class="tag">时间感知 TD</span></h2>
+      <div class="body">
+        <div class="row">
+          <div class="radio-pick" id="pickMode">
+            <label data-mode="o" class="on"><input type="radio" name="pick" checked>拾取起点</label>
+            <label data-mode="d"><input type="radio" name="pick">拾取终点</label>
+          </div>
+        </div>
+        <div class="row"><label>起点</label><select id="originSel"></select></div>
+        <div class="row"><label>终点</label><select id="destSel"></select></div>
+        <div class="row"><label>出发</label><input type="text" class="clock" id="queryClock" value="07:25:00" style="width:110px">
+          <span class="small muted">秒数或 HH:MM:SS</span></div>
+        <div class="row">
+          <button id="queryBtn" style="flex:1">查询该时刻可通行方向与预计时长</button>
+          <button class="ghost" id="exactBtn" title="强制精确 TD-Dijkstra（不走站对索引）">精确</button>
+        </div>
+        <div class="section-note">地图配色随左侧时刻滑块实时变化；查询使用的时刻与滑块同步。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>验货情景 <span class="tag">10 撞换向 + 8 错入口</span></h2>
+      <div class="body">
+        <div class="row"><select id="scenarioSel"></select></div>
+        <div class="row"><button class="secondary" id="loadScenarioBtn" style="flex:1">载入情景并查询</button></div>
+        <div id="scenarioDetail" class="small"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>训练模式 <span class="tag">90 条实测行程</span></h2>
+      <div class="body">
+        <div class="row">
+          <button id="trainBatchBtn" class="secondary">合批训练</button>
+          <button id="trainPartBtn" class="secondary">分区训练</button>
+          <button id="trainCompareBtn">两模式对比</button>
+        </div>
+        <div id="trainResult"><p class="muted small">分区席位带钟差（A +5s / B −3s），按观测数加权合并；与合批池化估计代数等价。</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>晚发公告与新版复验 <span class="tag">MapVersion</span></h2>
+      <div class="body">
+        <div class="row"><button class="danger" id="announceBtn" style="flex:1">合并 3 条公告并按新版复验 110 条路线</button></div>
+        <div class="row">
+          <button class="secondary" id="showV2Btn" disabled>查看 v2 地图</button>
+          <button class="ghost" id="showV1Btn">返回 v1 底图</button>
+        </div>
+        <div id="announceResult"><p class="muted small">公告：ANN-001 封 West Parallel 两段（08:30 起）；ANN-002 C2 换向推迟到 08:00；ANN-003 新增对角绕行连线。</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>HTTP 快查压测 <span class="tag">/api/fast</span></h2>
+      <div class="body">
+        <div class="row"><button class="ghost" id="httpBenchBtn">浏览器内连发 500 次站对快查</button></div>
+        <div id="httpBenchResult" class="small muted">测量浏览器→本机服务的端到端 QPS 与 P95；40 万边核心的 4 进程门限见 <code>python -m tidalnet verify</code>（≥5000 QPS、P95&lt;100ms）。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================== 基础工具 ============================== */
+const $ = (id) => document.getElementById(id);
+const DAY = 86400;
+function pad2(x){ return String(x).padStart(2,"0"); }
+function fmtClock(s){
+  if (s === null || s === undefined || !isFinite(s)) return "--:--:--";
+  s = Math.max(0, Math.min(DAY-1, Math.round(s)));
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60;
+  return pad2(h)+":"+pad2(m)+":"+pad2(sec);
+}
+function parseClock(v){
+  if (typeof v === "number") return v;
+  const t = String(v).trim();
+  if (/^\d+(\.\d+)?$/.test(t)) return parseFloat(t);
+  const parts = t.split(":").map(Number);
+  if (parts.some(isNaN)) throw new Error("时间格式应为 HH:MM:SS 或秒数");
+  if (parts.length === 2) return parts[0]*3600 + parts[1]*60;
+  if (parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  throw new Error("时间格式应为 HH:MM:SS");
+}
+function earliestEntry(windows, t){
+  for (const [lo, hi] of windows){
+    if (t < hi){ const s = Math.max(t, lo); if (s < hi) return s; }
+  }
+  return null;
+}
+function isLegalW(windows, t){
+  const s = earliestEntry(windows, t);
+  return s !== null && Math.abs(s - t) < 1e-9;
+}
+function pct(sorted, p){ if(!sorted.length) return 0; const i = Math.min(sorted.length-1, Math.round(p*(sorted.length-1))); return sorted[i]; }
+let toastTimer = null;
+function toast(msg, isErr){
+  const el = $("toast"); el.textContent = msg; el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ el.className = "toast"; }, 3200);
+}
+async function api(path, opts){
+  const resp = await fetch(path, opts);
+  let data = null;
+  try { data = await resp.json(); } catch(e){ /* non-json */ }
+  if (!resp.ok) throw new Error((data && data.error) || ("HTTP " + resp.status));
+  return data;
+}
+
+/* ============================== 全局状态 ============================== */
+let compact = null;          // /api/state?compact=1
+let mapState = null;        // 当前绘制的完整图（v1 或 v2）
+let displayVersion = "v1";
+let currentTime = 26700;    // 07:25:00，默认在换向之前
+let route = null;           // 最近一次查询结果
+let scenarios = [];
+let pickMode = "o";
+let view = { scale: 1, ox: 0, oy: 0, w: 0, h: 0 };
+const SEG_COLOR = { "C1-Central": "#2563eb", "C2-Midtown": "#dc2626" };
+
+/* ============================== 地图绘制 ============================== */
+const canvas = $("map"), ctx = canvas.getContext("2d");
+const tip = $("tooltip");
+
+function nodeById(id){ return mapState.nodes[id]; }
+function nodeName(id){ const n = mapState.nodes[id]; return n ? n.name : ("n"+id); }
+
+function computeView(){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const xs = mapState.nodes.map(n => n.x), ys = mapState.nodes.map(n => n.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = 40;
+  const sx = (rect.width - 2*pad) / Math.max(1, maxX-minX);
+  const sy = (rect.height - 2*pad) / Math.max(1, maxY-minY);
+  const scale = Math.min(sx, sy);
+  const usedW = (maxX-minX)*scale, usedH = (maxY-minY)*scale;
+  view = { scale,
+           ox: pad + (rect.width - 2*pad - usedW)/2 - minX*scale,
+           oy: pad + (rect.height - 2*pad - usedH)/2 - minY*scale,
+           w: rect.width, h: rect.height };
+}
+function SX(x){ return view.ox + x*view.scale; }
+function SY(y){ return view.oy + y*view.scale; }
+function toWorld(mx, my){ return { x: (mx - view.ox)/view.scale, y: (my - view.oy)/view.scale }; }
+
+function edgeScreenGeom(e){
+  const a = mapState.nodes[e.u], b = mapState.nodes[e.v];
+  const ax = SX(a.x), ay = SY(a.y), bx = SX(b.x), by = SY(b.y);
+  const dx = bx-ax, dy = by-ay, len = Math.hypot(dx,dy) || 1;
+  const nx = -dy/len, ny = dx/len;           // 法向（反向边自动换到另一侧）
+  const off = e.segment ? 3.2 : 1.6;
+  return { ax: ax+nx*off, ay: ay+ny*off, bx: bx+nx*off, by: by+ny*off,
+           dx: dx/len, dy: dy/len, nx, ny };
+}
+
+function drawArrow(x, y, ux, uy, color, size){
+  const a = Math.atan2(uy, ux);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - size*Math.cos(a-0.42), y - size*Math.sin(a-0.42));
+  ctx.lineTo(x - size*Math.cos(a+0.42), y - size*Math.sin(a+0.42));
+  ctx.closePath(); ctx.fill();
+}
+
+function drawMap(){
+  if (!mapState) return;
+  ctx.clearRect(0, 0, view.w, view.h);
+  // 背景网格点
+  ctx.fillStyle = "rgba(100,116,139,.10)";
+  for (let x=0; x<=1300; x+=150) for (let y=0; y<=900; y+=150){
+    const px = SX(x), py = SY(y);
+    if (px>0 && px<view.w && py>0 && py<view.h){ ctx.beginPath(); ctx.arc(px,py,1.1,0,7); ctx.fill(); }
+  }
+  const routeEdgeSet = new Set(route && route.status==="ok" ? route.edges : []);
+  let tidalLegal = 0, tidalTotal = 0;
+
+  // 普通边先画
+  for (const e of mapState.edges){
+    const g = edgeScreenGeom(e);
+    const legal = isLegalW(e.windows, currentTime);
+    if (e.segment){
+      tidalTotal++; if (legal) tidalLegal++;
+      const col = SEG_COLOR[e.segment] || "#7c3aed";
+      const onRoute = routeEdgeSet.has(e.id);
+      ctx.lineWidth = onRoute ? 5 : 2.4;
+      if (legal){
+        ctx.strokeStyle = onRoute ? "#f59e0b" : col;
+        ctx.globalAlpha = onRoute ? 1 : .92;
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = onRoute ? "#f59e0b" : "#ef4444";
+        ctx.globalAlpha = onRoute ? 1 : .55;
+        ctx.setLineDash([5,4]);
+        ctx.lineWidth = onRoute ? 5 : 1.8;
+      }
+      ctx.beginPath(); ctx.moveTo(g.ax,g.ay); ctx.lineTo(g.bx,g.by); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.setLineDash([]);
+      // 方向箭头（画在段中 72% 处，避免压住端点）
+      const t = 0.72;
+      const hx = g.ax + (g.bx-g.ax)*t, hy = g.ay + (g.by-g.ay)*t;
+      drawArrow(hx, hy, g.dx, g.dy, legal ? (onRoute?"#b45309":col) : "#ef4444", e.segment?5.2:4);
+    } else {
+      const onRoute = routeEdgeSet.has(e.id);
+      ctx.lineWidth = onRoute ? 4.5 : 1.1;
+      ctx.strokeStyle = onRoute ? "#f59e0b" : (legal ? "#94a3b8" : "#cbd5e1");
+      ctx.setLineDash(legal ? [] : [3,3]);
+      ctx.beginPath(); ctx.moveTo(g.ax,g.ay); ctx.lineTo(g.bx,g.by); ctx.stroke();
+      ctx.setLineDash([]);
+      if (onRoute){
+        const t=0.7, hx=g.ax+(g.bx-g.ax)*t, hy=g.ay+(g.by-g.ay)*t;
+        drawArrow(hx,hy,g.dx,g.dy,"#b45309",5);
+      }
+    }
+  }
+
+  // 节点
+  const stationSet = new Set(mapState.stations);
+  const routeNodeSet = new Set(route && route.status==="ok" ? route.nodes : []);
+  for (const n of mapState.nodes){
+    const px = SX(n.x), py = SY(n.y);
+    const isSt = stationSet.has(n.id);
+    const onRoute = routeNodeSet.has(n.id);
+    if (onRoute){
+      ctx.beginPath(); ctx.arc(px,py,7.5,0,7); ctx.fillStyle="#fde68a"; ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle="#b45309"; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(px,py,isSt?5.2:2.6,0,7);
+    ctx.fillStyle = isSt ? "#0f172a" : "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = isSt ? 1.6 : 1;
+    ctx.strokeStyle = isSt ? "#0f172a" : "#94a3b8";
+    ctx.stroke();
+    if (isSt){
+      ctx.font = "600 10.5px 'PingFang SC','Microsoft YaHei',sans-serif";
+      ctx.fillStyle = "#0f172a";
+      const label = n.name.replace(/^ST_/, "").replace(/_/g, " ");
+      const w = ctx.measureText(label).width;
+      ctx.fillStyle = "rgba(255,255,255,.82)";
+      ctx.fillRect(px - w/2 - 3, py - 15, w + 6, 13);
+      ctx.fillStyle = "#1e293b";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, px, py - 8.5);
+    }
+  }
+  // OD 标记
+  if ($("originSel").value !== ""){
+    const o = nodeById(parseInt($("originSel").value,10));
+    if (o){ const px=SX(o.x),py=SY(o.y); ctx.beginPath(); ctx.arc(px,py,10,0,7); ctx.lineWidth=2.5; ctx.strokeStyle="#16a34a"; ctx.stroke(); }
+  }
+  if ($("destSel").value !== ""){
+    const d = nodeById(parseInt($("destSel").value,10));
+    if (d){ const px=SX(d.x),py=SY(d.y); ctx.beginPath(); ctx.arc(px,py,10,0,7); ctx.lineWidth=2.5; ctx.strokeStyle="#dc2626"; ctx.stroke(); }
+  }
+
+  $("mapClock").textContent = fmtClock(currentTime);
+  const flip = mapState.flip_s;
+  $("mapClockRegime").textContent = currentTime < flip ? "换向时刻之前（role 0 方向通行）"
+    : currentTime >= flip ? "已过换向时刻（role 1 方向通行）" : "";
+  $("legalCounts").textContent = `潮汐有向弧 ${tidalLegal}/${tidalTotal} 此刻可进入`;
+}
+
+/* 悬停 / 点击拾取 */
+function eventPos(ev){
+  const r = canvas.getBoundingClientRect();
+  return { mx: ev.clientX - r.left, my: ev.clientY - r.top };
+}
+function nearestNode(mx, my, maxDist){
+  let best = null, bd = maxDist;
+  for (const n of mapState.nodes){
+    const d = Math.hypot(SX(n.x)-mx, SY(n.y)-my);
+    if (d < bd){ bd = d; best = n; }
+  }
+  return best;
+}
+function nearestEdge(mx, my){
+  let best = null, bd = 6;
+  for (const e of mapState.edges){
+    const g = edgeScreenGeom(e);
+    // 点到线段距离
+    const vx = g.bx-g.ax, vy = g.by-g.ay;
+    const wx = mx-g.ax, wy = my-g.ay;
+    const L2 = vx*vx+vy*vy || 1;
+    let t = (wx*vx+wy*vy)/L2; t = Math.max(0, Math.min(1, t));
+    const px = g.ax+vx*t, py = g.ay+vy*t;
+    const d = Math.hypot(mx-px, my-py);
+    if (d < bd){ bd = d; best = e; }
+  }
+  return best;
+}
+canvas.addEventListener("mousemove", (ev) => {
+  if (!mapState) return;
+  const { mx, my } = eventPos(ev);
+  const n = nearestNode(mx, my, 12);
+  const e = n ? null : nearestEdge(mx, my);
+  if (n){
+    canvas.style.cursor = "pointer";
+    tip.style.display = "block";
+    tip.style.left = (mx + 14) + "px"; tip.style.top = (my + 14) + "px";
+    tip.innerHTML = `<b>${n.name}</b> <span style="opacity:.7">node #${n.id}${mapState.stations.includes(n.id) ? " · 站点" : " · 路口"}</span>`;
+  } else if (e){
+    canvas.style.cursor = "help";
+    const legal = isLegalW(e.windows, currentTime);
+    const wins = e.windows.map(w => fmtClock(w[0]) + "–" + fmtClock(w[1])).join("，");
+    tip.style.display = "block";
+    tip.style.left = (mx + 14) + "px"; tip.style.top = (my + 14) + "px";
+    tip.innerHTML = `边 #${e.id}：${nodeName(e.u)} → ${nodeName(e.v)}<br>` +
+      (e.segment ? `走廊 ${e.segment} · role ${e.role}<br>` : "") +
+      `行程 ${e.tt.toFixed(1)}s · 合法区间 ${wins}<br>` +
+      `此刻进入：<b style="color:${legal?"#86efac":"#fca5a5"}">${legal ? "合法" : "禁行"}</b>`;
+  } else {
+    canvas.style.cursor = "crosshair"; tip.style.display = "none";
+  }
+});
+canvas.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+canvas.addEventListener("click", (ev) => {
+  if (!mapState) return;
+  const { mx, my } = eventPos(ev);
+  const n = nearestNode(mx, my, 14);
+  if (!n) return;
+  const sel = pickMode === "o" ? $("originSel") : $("destSel");
+  sel.value = String(n.id);
+  drawMap();
+  toast(`已拾取${pickMode === "o" ? "起点" : "终点"}：${n.name} (#${n.id})`);
+});
+
+/* ============================== 时间控制 ============================== */
+function setTime(t, syncInputs){
+  currentTime = Math.max(0, Math.min(DAY-1, Math.round(t)));
+  $("timeSlider").value = String(currentTime);
+  if (syncInputs !== false) $("clockInput").value = fmtClock(currentTime);
+  $("queryClock").value = fmtClock(currentTime);
+  renderSegStatus();
+  drawMap();
+}
+$("timeSlider").addEventListener("input", (e) => setTime(parseInt(e.target.value,10)));
+$("clockInput").addEventListener("change", (e) => {
+  try { setTime(parseClock(e.target.value)); } catch(err){ toast(err.message, true); }
+});
+$("queryClock").addEventListener("change", (e) => {
+  try { setTime(parseClock(e.target.value)); } catch(err){ toast(err.message, true); }
+});
+$("pickMode").addEventListener("click", (ev) => {
+  const lab = ev.target.closest("label"); if (!lab) return;
+  pickMode = lab.dataset.mode;
+  document.querySelectorAll("#pickMode label").forEach(l => l.classList.toggle("on", l === lab));
+  lab.querySelector("input").checked = true;
+});
+
+function renderSegStatus(){
+  const box = $("segStatus");
+  if (!mapState){ box.innerHTML = ""; return; }
+  const segs = {};
+  for (const e of mapState.edges){
+    if (!e.segment) continue;
+    const key = e.segment;
+    (segs[key] ||= []).push(e);
+  }
+  box.innerHTML = "";
+  for (const [seg, eds] of Object.entries(segs)){
+    const card = document.createElement("div"); card.className = "seg-card";
+    const color = SEG_COLOR[seg] || "#7c3aed";
+    let rows = `<div class="seg-name"><span class="dot" style="background:${color}"></span>${seg}
+      <span class="muted small">${eds.length} 条有向弧</span></div>`;
+    for (const role of [0,1]){
+      const re = eds.filter(e => e.role === role);
+      if (!re.length) continue;
+      const e0 = re[0];
+      const legal = isLegalW(e0.windows, currentTime);
+      const win = e0.windows.map(w => fmtClock(w[0]) + "–" + fmtClock(w[1])).join(" / ");
+      const dirLabel = `${nodeName(e0.u)} → ${nodeName(e0.v)} 方向`;
+      rows += `<div class="row" style="margin:4px 0 0">
+        <span class="chip ${legal ? "legal" : "ban"}">role ${role} · ${legal ? "此刻通行" : "此刻禁行"}</span>
+        <span class="small muted">${dirLabel}；窗口 ${win}</span></div>`;
+    }
+    card.innerHTML = rows;
+    box.appendChild(card);
+  }
+}
+
+/* ============================== 状态装载 ============================== */
+function populateNodeSelects(){
+  const opts = mapState.nodes.map(n =>
+    `<option value="${n.id}">${n.name} (#${n.id})${mapState.stations.includes(n.id) ? " · 站" : ""}</option>`).join("");
+  $("originSel").innerHTML = opts;
+  $("destSel").innerHTML = opts;
+  $("originSel").value = "4";    // ST_SOUTH_HUB
+  $("destSel").value = "40";     // ST_NORTH_HUB
+}
+async function loadState(version){
+  const doc = await api(`/api/state?version=${version}`);
+  mapState = doc; displayVersion = version;
+  $("mapTag").textContent = `${mapState.name} · ${mapState.nodes.length} 节点 / ${mapState.edges.length} 有向边`;
+  $("versionBadge").textContent = version === "v2" ? ("v2 " + (mapState.version_id || "announced")) : "v1 时间标定底图";
+  $("versionBadge").className = "badge " + (version === "v2" ? "warn" : "ok");
+  computeView(); populateNodeSelects(); renderSegStatus(); drawMap();
+  setTime(Math.min(currentTime, mapState.flip_s + 86400 - 1));
+}
+async function init(){
+  try {
+    compact = await api("/api/state?compact=1");
+    $("backendBadge").textContent = "后端 " + (compact.active_version || "");
+    const health = await api("/api/health");
+    $("backendBadge").textContent = "核心 " + health.backend;
+    $("healthBadge").textContent = "服务在线"; $("healthBadge").className = "badge ok";
+    currentTime = Math.max(0, (compact.flip_s || 27000) - 300);
+    $("timeSlider").max = String(DAY-1);
+    await loadState("v1");
+    const sc = await api("/api/scenarios");
+    scenarios = sc.scenarios;
+    $("scenarioSel").innerHTML = scenarios.map(s =>
+      `<option value="${s.scenario_id}">${s.scenario_id} · ${s.kind === "depart_legal_hit_reversal" ? "出发合法/途中撞换向" : "错过入口/平行路对照"} · ${s.origin}→${s.destination} @${fmtClock(s.depart_s)}</option>`).join("");
+    window.addEventListener("resize", () => { if (mapState){ computeView(); drawMap(); } });
+  } catch(err){
+    $("healthBadge").textContent = "服务离线"; $("healthBadge").className = "badge";
+    toast("初始化失败：" + err.message, true);
+  }
+}
+
+/* ============================== 查询 ============================== */
+function renderRoute(d){
+  const summary = $("routeSummary"), tw = $("timelineWrap");
+  if (d.status !== "ok"){
+    route = null; drawMap();
+    summary.innerHTML = `<div class="gate fail">查询失败：${d.status}（该时刻无合法路径）</div>`;
+    tw.style.display = "none"; $("routeEngineTag").textContent = "无路径";
+    return;
+  }
+  route = d;
+  const allLegal = d.legal.every(Boolean);
+  summary.innerHTML = `
+    <div class="result-grid">
+      <div class="metric"><div class="k">预计时长</div><div class="v">${d.duration_min} <small>分钟</small></div></div>
+      <div class="metric"><div class="k">总耗时</div><div class="v">${d.duration_s.toFixed(1)} <small>秒</small></div></div>
+      <div class="metric"><div class="k">到达时钟</div><div class="v" style="font-size:15px">${d.clock_arrival || fmtClock(d.arrival_s)}</div></div>
+    </div>
+    <div class="gate ${allLegal ? "pass" : "fail"}">
+      ${allLegal ? "路径上每条边均按实际进入时刻通过合法区间校验" : "存在非法边，请检查时刻"}
+      <span class="muted small" style="font-weight:500">引擎：${d.engine}${d.via_index ? "（站对索引）" : "（精确 TD 回退）"} · ${d.edges.length} 条边</span>
+    </div>`;
+  tw.style.display = "block";
+  $("routeEngineTag").textContent = d.engine + (d.via_index ? " · index" : " · td");
+  $("timelineBody").innerHTML = d.edges.map((eid, i) => {
+    const e = mapState.edges[eid];
+    return `<tr>
+      <td>${i+1}</td><td><code>${eid}</code></td>
+      <td>${nodeName(e.u)} → ${nodeName(e.v)}</td>
+      <td>${fmtClock(d.entries_s[i])}</td><td>${fmtClock(d.exits_s[i])}</td>
+      <td>${e.tt.toFixed(1)}</td>
+      <td>${d.legal[i] ? '<span class="pill ok">合法</span>' : '<span class="pill bad">禁行</span>'}</td></tr>`;
+  }).join("");
+  drawMap();
+}
+async function doQuery(exact){
+  const o = parseInt($("originSel").value,10), d = parseInt($("destSel").value,10);
+  if (Number.isNaN(o) || Number.isNaN(d)){ toast("请选择起终点", true); return; }
+  let t;
+  try { t = parseClock($("queryClock").value); } catch(err){ toast(err.message, true); return; }
+  setTime(t, false);
+  const btn = $("queryBtn"); btn.disabled = true; btn.textContent = "查询中…";
+  try {
+    const res = await api("/api/query", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ o, d, depart: t, version: displayVersion, exact: !!exact }) });
+    renderRoute(res);
+    toast(`查询完成：${res.duration_min} 分钟，${res.engine}`);
+  } catch(err){
+    toast("查询失败：" + err.message, true);
+  } finally { btn.disabled = false; btn.textContent = "查询该时刻可通行方向与预计时长"; }
+}
+$("queryBtn").addEventListener("click", () => doQuery(false));
+$("exactBtn").addEventListener("click", () => doQuery(true));
+$("originSel").addEventListener("change", drawMap);
+$("destSel").addEventListener("change", drawMap);
+
+/* ============================== 换向配置 ============================== */
+$("applyFlipBtn").addEventListener("click", async () => {
+  let flip;
+  try { flip = parseClock($("clockInput").value); } catch(err){ toast(err.message, true); return; }
+  const btn = $("applyFlipBtn"); btn.disabled = true;
+  try {
+    const r = await api("/api/reversal", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ flip: fmtClock(flip) }) });
+    toast(`全局换向时刻已设为 ${r.flip_clock}（服务端已重建时刻表）`);
+    await loadState("v1");
+    setTime(Math.min(currentTime, r.flip_s - 300));
+  } catch(err){ toast("设置换向失败：" + err.message, true); }
+  finally { btn.disabled = false; }
+});
+$("resetFlipBtn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/reversal", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ flip: "07:30:00" }) });
+    $("clockInput").value = "07:25:00"; $("queryClock").value = "07:25:00";
+    await loadState("v1"); setTime(26700);
+    toast("已恢复默认换向时刻 07:30:00");
+  } catch(err){ toast(err.message, true); }
+});
+
+/* ============================== 情景载入 ============================== */
+$("loadScenarioBtn").addEventListener("click", async () => {
+  const id = $("scenarioSel").value;
+  const s = scenarios.find(x => x.scenario_id === id);
+  if (!s) return;
+  $("originSel").value = String(s.origin_id);
+  $("destSel").value = String(s.destination_id);
+  setTime(s.depart_s);
+  const isX = s.kind === "depart_legal_hit_reversal";
+  let detail = `<dl class="kv">
+    <dt>情景</dt><dd><b>${s.scenario_id}</b> ${isX ? "出发时合法、行进中撞上换向" : "刚好错过潮汐入口、可走平行路"}</dd>
+    <dt>走廊</dt><dd>${s.segment}</dd>
+    <dt>出发</dt><dd>${s.origin} → ${s.destination} @ ${fmtClock(s.depart_s)}</dd>`;
+  if (isX){
+    const fb = s.frozen_baseline;
+    detail += `<dt>冻结基线</dt><dd>出发冻结路径 ${fb.edges.length} 边；按真实时刻复验 <span class="pill ${fb.valid_under_real_times ? "ok":"bad"}">${fb.valid_under_real_times ? "合法" : "非法（" + fb.violations.length + " 处违规）"}</span></dd>
+      <dt>参考 TD</dt><dd>${s.reference_td.duration_s}s，${s.reference_td.edges.length} 边</dd>`;
+  } else {
+    detail += `<dt>名义入口</dt><dd>边 #${s.entrance_edge_id} 名义到达 ${fmtClock(s.direct_entrance_s)}（错过 Δ=${s.miss_delta_s}s）</dd>
+      <dt>直接意图</dt><dd>${s.direct_intent.edges.length} 边；真实时刻复验 <span class="pill ${s.direct_intent.valid_under_real_times ? "ok":"bad"}">${s.direct_intent.valid_under_real_times ? "合法" : "非法（" + s.direct_intent.violations.length + " 处违规）"}</span></dd>`;
+  }
+  detail += `</dl><div class="section-note">点击「查询路径」查看引擎给出的真实逐边合法路线。</div>`;
+  $("scenarioDetail").innerHTML = detail;
+  await doQuery(false);
+});
+
+/* ============================== 训练 ============================== */
+function fitCards(fit){
+  if (!fit || fit.n === undefined) return "";
+  return `<div class="mini-stats">
+    <div>MAE <b>${fit.mae_s}s</b></div><div>RMSE <b>${fit.rmse_s}s</b></div>
+    <div>P95 <b>${fit.p95_abs_error_s}s</b></div><div>最大 <b>${fit.max_abs_error_s}s</b></div>
+    <div>路径吻合 <b>${fit.path_match_count}/${fit.n}</b></div></div>`;
+}
+function renderTrain(d){
+  const box = $("trainResult");
+  if (d.mode === "compare"){
+    const c = d.compare;
+    box.innerHTML = `
+      <div class="gate ${c.pass ? "pass" : "fail"}">
+        ${c.pass ? "一致性门限通过" : "一致性门限未过"}：分区 vs 合批最大预测时差
+        <b>${c.max_gap_min.toFixed(6)} 分钟</b>（${c.max_gap_s.toFixed(4)}s），门限 ${c.tolerance_min} 分钟 / ${c.compared} 对
+        ${c.worst_trip ? "，最差行程 " + c.worst_trip : ""}
+      </div>
+      <div class="small muted">当前训练图换向时刻 ${fmtClock(d.graph_flip_s)}</div>
+      <details open><summary>合批（pooled）拟合</summary>${fitCards(d.batch_fit)}</details>
+      <details open><summary>分区（seat merge）拟合</summary>${fitCards(d.partition_fit)}</details>
+      <details><summary>席位与安全合并（${d.seats.length} 席，冲突记录 ${d.boundary_conflicts}）</summary>
+        <div class="table-scroll" style="margin-top:6px"><table><thead><tr><th>席位</th><th>记录</th><th>钟差</th><th>推断换向</th><th>校准边数</th></tr></thead><tbody>
+        ${d.seats.map(s => `<tr><td>${s.seat}</td><td>${s.records}</td><td>${s.clock_skew_s > 0 ? "+" : ""}${s.clock_skew_s}s</td><td>${fmtClock(s.inferred_flip_s)}</td><td>${s.edges_calibrated}</td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="section-note">${d.policy}</p>
+        ${(d.conflicts||[]).length ? `<details><summary>查看前 ${d.conflicts.length} 条钟差冲突日志</summary>
+          <div class="table-scroll tall" style="margin-top:6px"><table><thead><tr><th>席位</th><th>边</th><th>类型</th><th>处置</th></tr></thead><tbody>
+          ${d.conflicts.map(c => `<tr><td>${c.seat}</td><td>#${c.edge_id}</td><td>${c.widens_banned && c.widens_banned.length ? "试图放宽禁行" : ""}${c.tightens_allowed && c.tightens_allowed.length ? "收紧允许" : ""}</td><td class="small">${c.resolution}</td></tr>`).join("")}
+          </tbody></table></div></details>` : ""}
+      </details>`;
+    return;
+  }
+  const isPart = d.mode === "partition";
+  box.innerHTML = `
+    <div class="gate info">${isPart ? "分区训练结果（计数加权合并 = 池化合批）" : "合批训练结果（90 条实测池化）"} · 图换向 ${fmtClock(d.graph_flip_s)}</div>
+    ${fitCards(d.fit)}
+    ${isPart ? `<div class="small">席位：${d.seats.map(s => `${s.seat} ${s.records} 条/钟差 ${s.clock_skew_s}s`).join("；")}<br>
+      钟差冲突已记录但不放宽权威区间：${d.boundary_conflicts_rejected} 条</div>` : ""}
+    <details open><summary>90 条预测明细</summary>
+      <div class="table-scroll tall" style="margin-top:6px"><table><thead><tr><th>行程</th><th>时段</th><th>预测(s)</th><th>实测(s)</th><th>误差(s)</th><th>路径吻合</th></tr></thead><tbody>
+      ${d.predictions.map(p => `<tr><td>${p.trip_id}</td><td>${p.regime||""}</td><td>${p.predicted_s ?? "—"}</td><td>${p.measured_s}</td>
+        <td>${p.abs_error_s ?? "—"}</td><td>${p.path_match ? '<span class="pill ok">是</span>' : '<span class="pill warn">否</span>'}</td></tr>`).join("")}
+      </tbody></table></div></details>`;
+}
+async function runTrain(mode, btn){
+  document.querySelectorAll("#trainBatchBtn,#trainPartBtn,#trainCompareBtn").forEach(b => b.disabled = true);
+  $("trainResult").innerHTML = `<p class="small muted">训练计算中（90 条行程 × 路由预测）…</p>`;
+  try {
+    const d = await api("/api/train", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ mode, skews:[5,-3] }) });
+    renderTrain(d);
+    toast("训练完成：" + mode);
+  } catch(err){ $("trainResult").innerHTML = `<div class="gate fail">训练失败：${err.message}</div>`; }
+  finally { document.querySelectorAll("#trainBatchBtn,#trainPartBtn,#trainCompareBtn").forEach(b => b.disabled = false); }
+}
+$("trainBatchBtn").addEventListener("click", () => runTrain("batch"));
+$("trainPartBtn").addEventListener("click", () => runTrain("partition"));
+$("trainCompareBtn").addEventListener("click", () => runTrain("compare"));
+
+/* ============================== 公告 ============================== */
+$("announceBtn").addEventListener("click", async () => {
+  const btn = $("announceBtn"); btn.disabled = true; btn.textContent = "合并与复验中…";
+  try {
+    const d = await api("/api/announce", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+    const v = d.version, r = d.reverify;
+    $("showV2Btn").disabled = false;
+    $("announceResult").innerHTML = `
+      <div class="chips">
+        <span class="chip">新版本 ${v.version_id}</span>
+        <span class="chip">变更弧 ${v.changed_edge_ids.length}</span>
+        <span class="chip">新增边 ${v.added_edge_ids.length}</span>
+        <span class="chip">换向偏移段 ${v.shifted_segments.length}</span>
+      </div>
+      <div class="mini-stats" style="margin-top:10px">
+        <div>复验路线 <b>${r.total_routes}</b></div><div>受影响 <b>${r.affected}</b></div>
+        <div>重新规划 <b>${r.replanned}</b></div>
+        <div>新版非法 <b style="color:${r.invalid_under_new_version ? "#b91c1c" : "#15803d"}">${r.invalid_under_new_version}</b></div>
+      </div>
+      <details><summary>复验明细（${r.rows.length} 行）</summary>
+        <div class="table-scroll tall" style="margin-top:6px"><table><thead><tr><th>路线</th><th>类型</th><th>出发</th><th>触补丁</th><th>改道</th><th>旧时长</th><th>新时长</th><th>新版合法</th></tr></thead><tbody>
+        ${r.rows.map(row => `<tr>
+          <td>${row.ref}</td><td class="small">${row.kind}</td><td>${fmtClock(row.depart_s)}</td>
+          <td>${row.touches_patched_edge ? "是" : ""}</td>
+          <td>${row.route_changed ? '<span class="pill warn">改</span>' : "—"}</td>
+          <td>${row.old_duration_s ?? "—"}</td><td>${row.new_duration_s ?? "—"}</td>
+          <td>${row.new_valid_under_version ? '<span class="pill ok">合法</span>' : '<span class="pill bad">非法</span>'}</td></tr>`).join("")}
+        </tbody></table></div></details>
+      <p class="section-note">${(v.notes||[]).map(n => "· " + n).join("<br>")}</p>`;
+    toast(`公告已合并为 ${v.version_id}：${r.affected} 条受影响，${r.replanned} 条改道，0 非法`);
+  } catch(err){ $("announceResult").innerHTML = `<div class="gate fail">公告处理失败：${err.message}</div>`; }
+  finally { btn.disabled = false; btn.textContent = "合并 3 条公告并按新版复验 110 条路线"; }
+});
+$("showV2Btn").addEventListener("click", async () => {
+  try { await loadState("v2"); toast("已切换到 v2 公告版地图（含封路/新换向/绕行连线）"); }
+  catch(err){ toast("加载 v2 失败：" + err.message, true); }
+});
+$("showV1Btn").addEventListener("click", async () => {
+  await loadState("v1"); toast("已返回 v1 时间标定底图");
+});
+
+/* ============================== 浏览器 HTTP 压测 ============================== */
+$("httpBenchBtn").addEventListener("click", async () => {
+  const btn = $("httpBenchBtn"); btn.disabled = true;
+  const out = $("httpBenchResult");
+  out.className = "small"; out.textContent = "压测中…";
+  const stations = compact.stations, flip = compact.flip_s || 27000;
+  const N = 500, CONC = 16;
+  const lat = []; let errors = 0, done = 0;
+  function one(i){
+    const a = stations[Math.floor(Math.random()*stations.length)];
+    let b = stations[Math.floor(Math.random()*stations.length)];
+    if (b === a) b = stations[(stations.indexOf(a)+1) % stations.length];
+    const t = flip + (Math.random() < .5 ? -1 : 1) * (300 + Math.random()*9000);
+    const t0 = performance.now();
+    return fetch(`/api/fast?o=${a}&d=${b}&t=${t.toFixed(1)}`).then(r => r.json()).then(d => {
+      lat.push(performance.now()-t0); if (d.status !== "ok") errors++;
+    }).catch(() => { errors++; }).finally(() => { done++; });
+  }
+  const wall0 = performance.now();
+  let idx = 0;
+  async function worker(){ while (idx < N){ const i = idx++; await one(i); } }
+  await Promise.all(Array.from({length: CONC}, worker));
+  const wall = (performance.now()-wall0)/1000;
+  lat.sort((a,b)=>a-b);
+  const qps = N/wall, p95 = pct(lat,.95);
+  const pass = qps >= 5000 && p95 <= 100 && errors === 0;
+  out.className = "small";
+  out.innerHTML = `<div class="gate ${pass ? "pass" : "fail"}">浏览器 HTTP 快查：${qps.toFixed(0)} QPS · P95 ${p95.toFixed(2)}ms · 错误 ${errors} · 墙钟 ${wall.toFixed(2)}s
+    ${pass ? "（达到 5000 QPS / P95≤100ms 门限）" : "（浏览器侧受连接/渲染影响，核心门限以 verify 的 4 进程基准为准）"}</div>
+    <div class="muted">并发 ${CONC}，请求 ${N}，P50 ${pct(lat,.5).toFixed(2)}ms，P99 ${pct(lat,.99).toFixed(2)}ms，max ${lat[lat.length-1].toFixed(1)}ms</div>`;
+  btn.disabled = false;
+});
+
+init();
+</script>
+</body>
+</html>
