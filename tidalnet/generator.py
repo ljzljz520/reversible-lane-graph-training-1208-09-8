@@ -467,23 +467,27 @@ def build_announcements(graph: GraphData) -> list[dict[str, Any]]:
 
 
 def write_demo_dataset(data_dir: str | Path) -> dict[str, Path]:
+    from .handover import build_handover_fixture
     data = Path(data_dir)
     data.mkdir(parents=True, exist_ok=True)
     graph = build_demo_graph()
     trips = build_measured_trips(graph)
     scenarios = craft_scenarios(graph)
     anns = build_announcements(graph)
+    handover = build_handover_fixture(graph)
     paths = {
         "graph": data / "demo_map.json",
         "trips": data / "measured_trips.json",
         "scenarios": data / "scenarios.json",
         "announcements": data / "announcements.json",
+        "handover": data / "handover_fixture.json",
         "manifest": data / "manifest.json",
     }
     graph.write_json(paths["graph"])
     write_json_file(paths["trips"], {"format": "tidalnet/trips/1", "count": len(trips), "trips": trips})
     write_json_file(paths["scenarios"], {"format": "tidalnet/scenarios/1", "count": len(scenarios), "scenarios": scenarios})
     write_json_file(paths["announcements"], {"format": "tidalnet/announcements/1", "count": len(anns), "announcements": anns})
+    write_json_file(paths["handover"], handover)
     write_json_file(paths["manifest"], {
         "seed": DEMO_SEED,
         "flip_s": DEMO_FLIP_S,
@@ -494,6 +498,8 @@ def write_demo_dataset(data_dir: str | Path) -> dict[str, Path]:
         "measured_trips": len(trips),
         "crossing_scenarios": sum(1 for s in scenarios if s["kind"] == "depart_legal_hit_reversal"),
         "miss_scenarios": sum(1 for s in scenarios if s["kind"] == "missed_entrance_parallel"),
+        "handover_posts": len(handover["posts"]),
+        "delayed_junctions": len(handover["delayed_junctions"]),
     })
     return paths
 

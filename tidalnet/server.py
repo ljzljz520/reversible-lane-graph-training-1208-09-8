@@ -34,6 +34,12 @@ from urllib.parse import parse_qs, urlparse
 from .announcements import apply_announcements, reverify_routes
 from .service import MapService
 from .timeutil import parse_clock
+from .handover import (
+    HandoverError,
+    load_posts,
+    predict_pressure_batch,
+    static_regime_snapshot,
+)
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_BODY = 2 * 1024 * 1024
@@ -268,11 +274,37 @@ class TidalHandler(BaseHTTPRequestHandler):
             if path == "/api/fast":
                 self._handle_fast(q)
                 return
+            if path == "/api/handover/pressure":
+                self._handle_handover_pressure(q)
+                return
+            if path == "/api/handover/orders":
+                self._send_json(self.svc.get_handover_board().snapshot())
+                return
+            if path == "/api/handover/vacant":
+                at_s = self._parse_time(q.get("at", [None])[0])
+                self._send_json({"at_s": at_s, "at_clock": _clock(at_s),
+                                 "vacant": self.svc.get_handover_board().vacant_posts(at_s)})
+                return
+            if path == "/api/handover/order":
+                key = q.get("post", [""])[0]
+                if not key:
+                    raise KeyError("post (post_id or display name)")
+                self._send_json(self.svc.get_handover_board().order(key))
+                return
+            if path == "/api/handover/trace":
+                key = q.get("post", [""])[0]
+                if not key:
+                    raise KeyError("post (post_id or display name)")
+                self._send_json(self.svc.get_handover_board().trace(key))
+                return
             if path == "/api/health":
                 self._send_json({"ok": True, "active_version": self.svc.active_version,
                                  "backend": self.svc.engine.backend})
                 return
             self._error(404, f"unknown path {path}")
+        except HandoverError as exc:
+            self._send_json({"error": exc.message, "code": exc.code, "status": 409},
+                            status=409)
         except KeyError as exc:
             self._error(400, str(exc).strip("'"))
         except Exception as exc:  # noqa: BLE001
@@ -338,8 +370,19 @@ class TidalHandler(BaseHTTPRequestHandler):
                 self._handle_train(body)
             elif path == "/api/announce":
                 self._handle_announce(body)
+            elif path == "/api/handover/light":
+                self._handle_handover_sign(body, "light")
+            elif path == "/api/handover/handoff":
+                self._handle_handover_sign(body, "handoff")
+            elif path == "/api/handover/accept":
+                self._handle_handover_sign(body, "accept")
+            elif path == "/api/handover/reassign":
+                self._handle_handover_reassign(body)
             else:
                 self._error(404, f"unknown path {path}")
+        except HandoverError as exc:
+            self._send_json({"error": exc.message, "code": exc.code, "status": 409},
+                            status=409)
         except json.JSONDecodeError as exc:
             self._error(400, f"invalid JSON: {exc}")
         except KeyError as exc:
@@ -398,6 +441,50 @@ class TidalHandler(BaseHTTPRequestHandler):
                                      "shifted_segments": v2.shifted_segments,
                                      "notes": v2.notes},
                          "reverify": report})
+
+    # ---- 执勤移交 -----------------------------------------------------------
+    def _handle_handover_pressure(self, q: dict[str, list[str]]) -> None:
+        svc = self.svc
+        board = svc.get_handover_board(version=q.get("version", ["active"])[0])
+        posts = board.posts
+        graph = board.graph
+        flip = float(graph.flip_s or 0.0)
+        old_snapshot = static_regime_snapshot(graph, max(0.0, flip - 1.0))
+        new_snapshot = static_regime_snapshot(graph, flip + 1.0)
+        batch = predict_pressure_batch(old_snapshot, new_snapshot, svc.trips, posts,
+                                       flip_s=flip)
+        self._send_json({"map_version_id": board.map_version_id, **batch})
+
+    def _handover_common(self, body: dict[str, Any]) -> tuple[Any, str, str, float, str, str]:
+        key = str(body.get("post") or body.get("post_id") or "")
+        if not key:
+            raise KeyError("post (post_id or display name)")
+        officer = str(body.get("officer") or "")
+        if not officer and body.get("_kind") != "light":
+            raise KeyError("officer")
+        at_s = self._parse_time(body.get("at") or body.get("at_s"))
+        operator = str(body.get("operator") or "指挥席-1")
+        note = str(body.get("note") or "")
+        board = self.svc.get_handover_board()
+        board.assert_version(str(body.get("map_version_id", board.map_version_id)))
+        return board, key, officer, at_s, operator, note
+
+    def _handle_handover_sign(self, body: dict[str, Any], kind: str) -> None:
+        body = dict(body)
+        body["_kind"] = kind
+        board, key, officer, at_s, operator, note = self._handover_common(body)
+        if kind == "light":
+            out = board.sign_light_effective(key, at_s, operator=operator, note=note)
+        elif kind == "handoff":
+            out = board.sign_handoff(key, officer, at_s, operator=operator, note=note)
+        else:
+            out = board.sign_accept(key, officer, at_s, operator=operator, note=note)
+        self._send_json({"ok": True, "order": out})
+
+    def _handle_handover_reassign(self, body: dict[str, Any]) -> None:
+        board, key, officer, at_s, operator, note = self._handover_common(body)
+        out = board.reassign(key, officer, at_s, operator=operator, note=note)
+        self._send_json({"ok": True, **out})
 
 
 def build_server(svc: MapService, host: str, port: int, *, reuse_port: bool = False

@@ -7,5 +7,7 @@
   "stations": 14,
   "measured_trips": 90,
   "crossing_scenarios": 10,
-  "miss_scenarios": 8
+  "miss_scenarios": 8,
+  "handover_posts": 14,
+  "delayed_junctions": 20
 }

@@ -176,5 +176,128 @@ class ServerApiTest(unittest.TestCase):
         self.assertIn("error", strict_json(raw))
 
 
+class HandoverApiTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.svc = MapService(DATA)
+        cls.httpd = build_server(cls.svc, "127.0.0.1", 0)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever,
+                                       kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.thread.join(timeout=5)
+        cls.svc.close()
+
+    def get(self, path: str):
+        conn = HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            conn.request("GET", path)
+            resp = conn.getresponse()
+            return resp.status, resp.read()
+        finally:
+            conn.close()
+
+    def post(self, path: str, payload: dict):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        conn = HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            conn.request("POST", path, body=body,
+                         headers={"Content-Type": "application/json"})
+            resp = conn.getresponse()
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+        finally:
+            conn.close()
+
+    def get_json(self, path: str):
+        status, raw = self.get(path)
+        return status, json.loads(raw.decode("utf-8"))
+
+    def test_pressure_gate_and_priority_endpoint(self):
+        status, doc = self.get_json("/api/handover/pressure")
+        self.assertEqual(status, 200)
+        self.assertTrue(doc["pass"])
+        self.assertLess(doc["max_abs_diff"], 0.02)
+        rows = doc["effective_version_pressure"]
+        self.assertEqual(len(rows), 14)
+        self.assertEqual([r["priority"] for r in rows], list(range(1, 15)))
+
+    def test_ambiguous_name_returns_409_with_bearing_hints(self):
+        status, doc = self.get_json("/api/handover/order?post=%E4%B8%AD%E5%BF%83%E5%B2%97")
+        self.assertEqual(status, 409)
+        self.assertEqual(doc["code"], "AMBIGUOUS_POST")
+        ids = {o["post"]["post_id"] for o in self.get_json("/api/handover/orders")[1]["orders"]
+               if o["post"]["display_name"] == "中心岗"}
+        self.assertEqual(len(ids), 2)
+        for pid in ids:
+            self.assertIn(pid, doc["error"])
+
+    def test_full_sign_flow_and_trace_via_api(self):
+        status, doc = self.get_json("/api/handover/orders")
+        self.assertEqual(status, 200)
+        target = next(o for o in doc["orders"] if o["state"] == "planned")
+        pid = target["post"]["post_id"]
+        eff = target["post"]["effective_flip_s"]
+        officer = target["post"]["officer"]
+
+        # 灯控未生效先交岗 -> 409 HOLD-POST，原岗继续值守。
+        status, doc = self.post("/api/handover/handoff",
+                                {"post": pid, "officer": officer, "at": eff + 1})
+        self.assertEqual(status, 409)
+        self.assertEqual(doc["code"], "HOLD-POST")
+
+        status, doc = self.post("/api/handover/light",
+                                {"post": pid, "at": eff, "operator": "指挥席-1"})
+        self.assertEqual(status, 200, doc)
+        status, doc = self.post("/api/handover/handoff",
+                                {"post": pid, "officer": officer, "at": eff + 5})
+        self.assertEqual(status, 200, doc)
+        status, doc = self.post("/api/handover/accept",
+                                {"post": pid, "officer": "FLOW-A", "at": eff + 9})
+        self.assertEqual(status, 200, doc)
+        self.assertEqual(doc["order"]["state"], "completed")
+
+        status, trace = self.get_json(f"/api/handover/trace?post={pid}")
+        self.assertEqual(status, 200)
+        self.assertEqual([r["kind"] for r in trace["attendance_ledger"]],
+                         ["light-effective", "handoff", "accept"])
+
+    def test_vacant_endpoint_and_reassign_conflict(self):
+        status, doc = self.get_json("/api/handover/orders")
+        planned = next(o for o in doc["orders"] if o["state"] == "planned")
+        pid, eff = planned["post"]["post_id"], planned["post"]["effective_flip_s"]
+        # 生效时刻之后、未完成交接 -> 空岗提示。
+        status, doc = self.get_json(f"/api/handover/vacant?at={eff + 60}")
+        self.assertEqual(status, 200)
+        self.assertIn(pid, [v["post_id"] for v in doc["vacant"]])
+
+        # 先把 FLOW-B 调往空岗 A，再试图把同一警员调往另一个岗 -> 人岗唯一拒绝。
+        host = doc["vacant"][0]
+        status, doc = self.post("/api/handover/reassign",
+                                {"post": host["post_id"], "officer": "FLOW-B",
+                                 "at": eff + 70})
+        self.assertEqual(status, 200, doc)
+        other = next(v for v in self.get_json(
+            f"/api/handover/vacant?at={eff + 60}")[1]["vacant"]
+            if v["post_id"] != host["post_id"])
+        status, doc = self.post("/api/handover/reassign",
+                                {"post": other["post_id"], "officer": "FLOW-B",
+                                 "at": eff + 71})
+        self.assertEqual(status, 409)
+        self.assertEqual(doc["code"], "PERSON-CONFLICT")
+
+        # 无岗警员补位成功。
+        status, doc = self.post("/api/handover/reassign",
+                                {"post": other["post_id"], "officer": "FLOAT-C",
+                                 "at": eff + 72})
+        self.assertEqual(status, 200, doc)
+        self.assertEqual(doc["post_id"], other["post_id"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -227,6 +227,37 @@
     </div>
 
     <div class="card">
+      <h2>执勤移交 <span class="tag" id="hoVersionTag">加载中…</span></h2>
+      <div class="body">
+        <div class="row">
+          <button class="secondary" id="hoLoadBtn" style="flex:1">按生效图重算压力/优先级</button>
+          <button class="ghost" id="hoVacantBtn">空岗提示</button>
+        </div>
+        <div id="hoGate" class="small muted">批次推断（新旧两版有向图同批）与生效图单图独立推断的逐岗误差门限 0.02 人次。</div>
+        <div class="table-scroll tall" style="margin-top:8px">
+          <table>
+            <thead><tr><th>#</th><th>岗点</th><th>辖区/方位</th><th>压力</th><th>生效时刻</th><th>状态</th></tr></thead>
+            <tbody id="hoBody"><tr><td colspan="6" class="muted">点击上方按钮加载移交单。</td></tr></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>三段签认与临时调人（灯控生效 → 交岗 → 接岗）</summary>
+          <div class="row" style="margin-top:8px"><label>岗点</label><input type="text" id="hoPost" placeholder="post_id，如 W-04"></div>
+          <div class="row"><label>警员</label><input type="text" id="hoOfficer" placeholder="接/交岗或调派警员"></div>
+          <div class="row"><label>时刻</label><input type="text" class="clock" id="hoAt" value="07:31:00"></div>
+          <div class="row">
+            <button class="secondary" id="hoLightBtn">灯控生效签</button>
+            <button class="secondary" id="hoHandoffBtn">交岗签认</button>
+            <button id="hoAcceptBtn">接岗签认</button>
+            <button class="ghost" id="hoReassignBtn">临时调人</button>
+          </div>
+          <div class="row"><button class="ghost" id="hoTraceBtn">回溯该岗移交单</button></div>
+          <div id="hoResult" class="small muted">预定换向时刻已到但灯控未切换时，交岗会被拒绝，原岗继续顶岗值守。</div>
+        </details>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>HTTP 快查压测 <span class="tag">/api/fast</span></h2>
       <div class="body">
         <div class="row"><button class="ghost" id="httpBenchBtn">浏览器内连发 500 次站对快查</button></div>
@@ -593,6 +624,7 @@ async function init(){
     $("scenarioSel").innerHTML = scenarios.map(s =>
       `<option value="${s.scenario_id}">${s.scenario_id} · ${s.kind === "depart_legal_hit_reversal" ? "出发合法/途中撞换向" : "错过入口/平行路对照"} · ${s.origin}→${s.destination} @${fmtClock(s.depart_s)}</option>`).join("");
     window.addEventListener("resize", () => { if (mapState){ computeView(); drawMap(); } });
+    hoLoad().catch(() => {});
   } catch(err){
     $("healthBadge").textContent = "服务离线"; $("healthBadge").className = "badge";
     toast("初始化失败：" + err.message, true);
@@ -837,6 +869,65 @@ $("httpBenchBtn").addEventListener("click", async () => {
     <div class="muted">并发 ${CONC}，请求 ${N}，P50 ${pct(lat,.5).toFixed(2)}ms，P99 ${pct(lat,.99).toFixed(2)}ms，max ${lat[lat.length-1].toFixed(1)}ms</div>`;
   btn.disabled = false;
 });
+
+/* ============================== 执勤移交 ============================== */
+const HO_STATE = {planned:["待灯控","warn"], holding:["原岗值守","warn"],
+  released:["待接岗","bad"], completed:["已闭环","ok"], vacant:["空岗","bad"]};
+function hoEsc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+async function hoLoad(){
+  const d = await api("/api/handover/pressure");
+  $("hoVersionTag").textContent = d.map_version_id;
+  const gateOk = d.pass && d.max_abs_diff < 0.02;
+  $("hoGate").innerHTML = `批次 vs 单图独立推断最大逐岗误差 <b>${d.max_abs_diff.toFixed(4)}</b> 人次（门限 0.02）：`
+    + (gateOk ? '<span class="pill ok">通过</span>' : '<span class="pill bad">超限</span>');
+  const orders = (await api("/api/handover/orders")).orders;
+  const stateById = Object.fromEntries(orders.map(o => [o.post.post_id, o.state]));
+  $("hoBody").innerHTML = d.effective_version_pressure.map(r => {
+    const st = stateById[r.post_id] || "planned";
+    const [label, cls] = HO_STATE[st] || [st, "warn"];
+    return `<tr><td>${r.priority}</td><td>${hoEsc(r.display_name)}<br><span class="muted">${hoEsc(r.post_id)}</span></td>`
+      + `<td>${hoEsc(r.district)}<br><span class="muted">${hoEsc(r.bearing)}</span></td>`
+      + `<td><b>${r.load.toFixed(0)}</b></td><td>${fmtClock(r.effective_flip_s)}</td>`
+      + `<td><span class="pill ${cls}">${label}</span></td></tr>`;
+  }).join("");
+  toast("移交优先级已按生效版图重算");
+}
+async function hoPost(path, payload){
+  const resp = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(payload)});
+  const d = await resp.json();
+  if(!resp.ok){ $("hoResult").innerHTML = `<span class="pill bad">${hoEsc(d.code||"ERROR")}</span> ${hoEsc(d.error||"")}`; return null; }
+  return d;
+}
+async function hoSign(path){
+  const post = $("hoPost").value.trim(), officer = $("hoOfficer").value.trim(), at = $("hoAt").value.trim();
+  if(!post || !at){ toast("岗点与时刻必填", true); return; }
+  const payload = {post, at, operator:"指挥席-UI"};
+  if(officer) payload.officer = officer;
+  const d = await hoPost(path, payload);
+  if(d){ $("hoResult").textContent = `${d.order.post.post_id} → ${d.order.state}`; hoLoad(); }
+}
+async function hoVacant(){
+  const at = $("hoAt").value.trim() || "08:30:00";
+  const d = await api(`/api/handover/vacant?at=${encodeURIComponent(at)}`);
+  if(!d.vacant.length){ $("hoResult").innerHTML = '<span class="pill ok">无空岗</span>'; return; }
+  $("hoResult").innerHTML = `<span class="pill bad">空岗 ${d.vacant.length}</span> `
+    + d.vacant.map(v => `${hoEsc(v.post_id)}(${hoEsc(v.reason)})`).join("；");
+}
+async function hoTrace(){
+  const post = $("hoPost").value.trim();
+  if(!post){ toast("请填 post_id", true); return; }
+  const d = await api(`/api/handover/trace?post=${encodeURIComponent(post)}`);
+  const rows = d.attendance_ledger.map(r => `${fmtClock(r.at_s)} ${r.kind} @${hoEsc(r.officer)}`).join("<br>") || "（暂无签到）";
+  $("hoResult").innerHTML = `<b>${hoEsc(d.order_id)}</b> · ${hoEsc(d.map_version_id)} · 压力 ${d.predicted_load}<br>${rows}`;
+}
+$("hoLoadBtn").addEventListener("click", () => hoLoad().catch(e => toast(e.message, true)));
+$("hoVacantBtn").addEventListener("click", () => hoVacant().catch(e => toast(e.message, true)));
+$("hoLightBtn").addEventListener("click", () => hoSign("/api/handover/light").catch(e => toast(e.message, true)));
+$("hoHandoffBtn").addEventListener("click", () => hoSign("/api/handover/handoff").catch(e => toast(e.message, true)));
+$("hoAcceptBtn").addEventListener("click", () => hoSign("/api/handover/accept").catch(e => toast(e.message, true)));
+$("hoReassignBtn").addEventListener("click", () => hoSign("/api/handover/reassign").catch(e => toast(e.message, true)));
+$("hoTraceBtn").addEventListener("click", () => hoTrace().catch(e => toast(e.message, true)));
 
 init();
 </script>

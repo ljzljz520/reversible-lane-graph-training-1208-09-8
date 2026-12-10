@@ -77,6 +77,8 @@ class MapService:
         self.trips_doc = read_json_file(self.data_dir / "measured_trips.json")
         self.scenarios_doc = read_json_file(self.data_dir / "scenarios.json")
         self.ann_doc = read_json_file(self.data_dir / "announcements.json")
+        hf_path = self.data_dir / "handover_fixture.json"
+        self.handover_fixture = read_json_file(hf_path) if hf_path.exists() else None
         self.trips = self.trips_doc["trips"]
         self.scenarios = self.scenarios_doc["scenarios"]
         self.announcements = self.ann_doc["announcements"]
@@ -84,6 +86,25 @@ class MapService:
         self.v2: Any = None
         self.engine_v2: Engine | None = None
         self.active_version = "v1-base"
+        self.handover_board: Any = None
+
+    def get_handover_board(self, *, version: str = "active"):
+        """惰性创建执勤移交看板；严格绑定当前生效版图。"""
+        from .handover import HandoverBoard, load_posts
+
+        if self.handover_fixture is None:
+            raise KeyError("handover_fixture.json missing; regenerate the dataset")
+        if version == "v2":
+            if self.v2 is None:
+                raise KeyError("v2 not applied; POST /api/announce first")
+            graph, version_id = self.v2.graph, self.v2.version_id
+        else:
+            graph, version_id = self.graph, self.active_version
+        if self.handover_board is None or self.handover_board.map_version_id != version_id:
+            posts = load_posts(self.handover_fixture)
+            self.handover_board = HandoverBoard(posts, graph, self.trips,
+                                                map_version_id=version_id)
+        return self.handover_board
 
     def set_global_reversal(self, flip_s: float) -> GraphData:
         """Rebuild the base schedule with one configurable reversal instant."""
@@ -98,7 +119,16 @@ class MapService:
         self.engine.close()
         self.engine = Engine(new_graph, label=f"flip-{flip_s:.0f}")
         self.active_version = f"flip-{flip_s:.0f}"
+        # 换向时刻重配后，顺延计划与交接单都要按新时刻重建。
+        self._rebuild_handover_fixture(new_graph)
+        self.handover_board = None
         return new_graph
+
+    def _rebuild_handover_fixture(self, graph: GraphData) -> None:
+        from .handover import build_handover_fixture
+        if self.handover_fixture is not None:
+            seed = int(self.handover_fixture.get("seed", 20261210))
+            self.handover_fixture = build_handover_fixture(graph, seed=seed)
 
     def apply_announcements(self):
         from .announcements import apply_announcements
@@ -107,6 +137,8 @@ class MapService:
             self.engine_v2.close()
         self.engine_v2 = Engine(self.v2.graph, label=self.v2.version_id)
         self.active_version = self.v2.version_id
+        # 生效版图换版，旧交接单作废，看板在下次请求时按 v2 重建。
+        self.handover_board = None
         return self.v2
 
     def query(self, o: int | str, d: int | str, t0: float, *, version: str = "v1",

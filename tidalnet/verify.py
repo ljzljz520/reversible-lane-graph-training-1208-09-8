@@ -48,6 +48,16 @@ class Report:
         return all(c["pass"] for c in self.checks)
 
 
+def expect_code(fn, *args, code: str | None = None, **kwargs) -> str | None:
+    """调用必抛 HandoverError 的业务动作，返回其错误码；未抛出则返回 None。"""
+    from .handover import HandoverError
+    try:
+        fn(*args, **kwargs)
+    except HandoverError as exc:
+        return exc.code if code is None or exc.code == code else f"unexpected:{exc.code}"
+    return None
+
+
 def boundary_legality_scan(graph, windows_by_edge: dict[int, tuple], flip: float,
                             half: int = 120) -> dict[str, Any]:
     """Scan every tidal arc and every integer second around the flip."""
@@ -299,6 +309,147 @@ def run_acceptance(data_dir: str | Path | None = None, *, run_perf: bool = True,
     rep.sections["announcements"] = {k: v for k, v in rev.items() if k != "rows"}
     rep.sections["announcements"]["target_rows"] = target_rows
     engine_v2.close()
+
+    # ---- 6b. 执勤移交模块（压力推断/三段签认/顺延/撞名/并发） ----------------
+    if verbose:
+        print("\n[6b/8] 执勤移交模块：压力优先级、灯控签认、延后顺延与高并发看板")
+    import threading
+    from .handover import (
+        COMPLETED, HandoverBoard, HandoverError, LOAD_TOLERANCE,
+        build_handover_fixture, load_posts, predict_pressure,
+        predict_pressure_batch, static_regime_snapshot,
+    )
+    fixture = build_handover_fixture(graph)
+    posts = load_posts(fixture)
+    flip = float(graph.flip_s or DEMO_FLIP_S)
+
+    rep.check("HO-FIXTURE", "两辖区岗点与 20 个临时延后换向路口夹具齐全",
+              len(posts) == 14 and len(fixture["delayed_junctions"]) == 20
+              and {p.district for p in posts} == {"西区", "东区"},
+              f"posts={len(posts)} delayed={len(fixture['delayed_junctions'])}")
+
+    old_snap = static_regime_snapshot(graph, flip - 1.0)
+    new_snap = static_regime_snapshot(graph, flip + 1.0)
+    batch = predict_pressure_batch(old_snap, new_snap, trips, posts, flip_s=flip)
+    rep.check("HO-PRESSURE-GATE", "新旧图同批推断 vs 生效图单图独立推断误差 < 0.02 人次",
+              batch["pass"] and batch["max_abs_diff"] < LOAD_TOLERANCE,
+              f"max_abs_diff={batch['max_abs_diff']:.4f} 人次 (门限 {LOAD_TOLERANCE})",
+              tolerance=LOAD_TOLERANCE)
+
+    priority = predict_pressure(graph, trips, posts)
+    loads = [r["load"] for r in priority]
+    rep.check("HO-PRIORITY", "移交优先级按换向生效后通行压力降序全序排列",
+              loads == sorted(loads, reverse=True)
+              and [r["priority"] for r in priority] == list(range(1, len(priority) + 1)),
+              "top3=" + ",".join(f"{r['post_id']}:{r['load']:.0f}" for r in priority[:3]))
+
+    board = HandoverBoard(posts, graph, trips, map_version_id=svc.active_version)
+    rep.check("HO-VERSION-LOCK", "交接单严格绑定生效版图，错版出单被拒绝",
+              board.map_version_id == svc.active_version
+              and expect_code(board.assert_version, "v9-wrong", code="VERSION-MISMATCH"),
+              f"bound={board.map_version_id}")
+
+    delayed_posts = [p for p in posts if p.delay_s > 0]
+    covered = sorted(j for p in posts for j in p.delayed_junctions)
+    delay_nodes = sorted(d["node_id"] for d in fixture["delayed_junctions"])
+    rep.check("HO-DELAY-20", "20 个临时延后路口全部顺延到岗点移交计划",
+              covered == delay_nodes and len(delay_nodes) == 20 and delayed_posts,
+              f"rolled_posts={len(delayed_posts)} junctions={len(delay_nodes)}")
+
+    # 预定时刻已到、灯控未生效：原岗继续值守，交岗拒绝；延后岗在实际生效前同样拒绝。
+    probe = delayed_posts[0]
+    hold_codes = []
+    try:
+        board.sign_handoff(probe.post_id, probe.officer, probe.scheduled_flip_s + 1, operator="C1")
+    except HandoverError as exc:
+        hold_codes.append(exc.code)
+    try:
+        board.sign_light_effective(probe.post_id, probe.effective_flip_s - 1, operator="C1")
+    except HandoverError as exc:
+        hold_codes.append(exc.code)
+    rep.check("HO-HOLD-POST", "预定时刻到但灯控未切换，原岗必须继续顶岗不得提前撤人",
+              hold_codes == ["HOLD-POST", "LIGHT-NOT-EFFECTIVE"],
+              f"codes={hold_codes} post={probe.post_id}")
+
+    # 走完整三段签认，验证状态机与回溯链。
+    board.sign_light_effective(probe.post_id, probe.effective_flip_s, operator="C1")
+    board.sign_handoff(probe.post_id, probe.officer, probe.effective_flip_s + 5, operator="C1")
+    board.sign_accept(probe.post_id, "REL-1", probe.effective_flip_s + 9, operator="C1")
+    trace = board.trace(probe.post_id)
+    ledger_kinds = [r["kind"] for r in trace["attendance_ledger"]]
+    rep.check("HO-TRACE", "每张移交单可回溯灯控生效签与交/接岗现场签到",
+              trace["state"] == COMPLETED
+              and ledger_kinds == ["light-effective", "handoff", "accept"]
+              and trace["light_effective_sign"]["at_s"] >= probe.effective_flip_s,
+              f"ledger={ledger_kinds}")
+
+    name_index: dict[str, list] = {}
+    for p in posts:
+        name_index.setdefault(p.display_name, []).append(p)
+    collisions = {n: ps for n, ps in name_index.items() if len(ps) > 1}
+    ambig_ok = all(expect_code(board.resolve_post, n, code="AMBIGUOUS_POST")
+                   for n in collisions)
+    distinct = all(p1.bearing != p2.bearing and p1.post_id != p2.post_id
+                   for ps in collisions.values() for p1 in ps for p2 in ps if p1 is not p2)
+    rep.check("HO-NAME-COLLISION", "两区撞名岗按各自方位/post_id 分别签收不混淆",
+              len(collisions) >= 2 and ambig_ok and distinct,
+              "撞名=" + ",".join(f"{n}×{len(ps)}" for n, ps in collisions.items()))
+
+    # 跨区人岗唯一：已接岗警员不能再挂到别的区。
+    west = next(p for p in posts if p.district == "西区" and p.post_id != probe.post_id)
+    east = next(p for p in posts if p.district == "东区")
+    board.sign_light_effective(west.post_id, west.effective_flip_s, operator="C2")
+    board.sign_handoff(west.post_id, west.officer, west.effective_flip_s + 1, operator="C2")
+    board.sign_accept(west.post_id, "CROSS-X", west.effective_flip_s + 2, operator="C2")
+    conflict = expect_code(
+        board.reassign, east.post_id, "CROSS-X", east.effective_flip_s + 3,
+        operator="C2", code="PERSON-CONFLICT")
+    rep.check("HO-PERSON-UNIQUE", "人岗唯一锁死，已接岗者跨区调派被拒绝",
+              conflict == "PERSON-CONFLICT", f"code={conflict}")
+
+    # 高并发：3 指挥席各 800 次改派，末尾有效签后空岗提示 < 200ms 且准确。
+    board2 = HandoverBoard(posts, graph, trips, map_version_id=svc.active_version)
+    race_errors: list[str] = []
+    barrier = threading.Barrier(4)
+
+    def _commander(seat: int) -> None:
+        barrier.wait()
+        for i in range(800):
+            post = posts[(seat * 7 + i) % len(posts)]
+            try:
+                board2.reassign(post.post_id, f"S{seat}-O{i % 24}",
+                                post.effective_flip_s + i, operator=f"指挥席-{seat + 1}")
+            except HandoverError as exc:
+                if exc.code not in ("PERSON-CONFLICT", "ALREADY-ON-POST"):
+                    race_errors.append(exc.code)
+
+    ths = [threading.Thread(target=_commander, args=(s,)) for s in range(3)]
+    for th in ths:
+        th.start()
+    barrier.wait()
+    for th in ths:
+        th.join()
+    last = posts[0]
+    board2.sign_light_effective(last.post_id, last.effective_flip_s, operator="C1")
+    board2.sign_handoff(last.post_id, last.officer, last.effective_flip_s + 1, operator="C1")
+    t0 = time.perf_counter()
+    board2.sign_accept(last.post_id, "FINAL-RESERVE", last.effective_flip_s + 2, operator="C1")
+    at_s = max(p.effective_flip_s for p in posts) + 120
+    vacant = board2.vacant_posts(at_s)
+    alert_ms = (time.perf_counter() - t0) * 1000
+    expected_vacant = {pid for pid in board2._posts  # noqa: SLF001
+                       if board2._orders[pid].state != COMPLETED}
+    rep.check("HO-CONCURRENT", "3 席并发改派 800 次无错乱，空岗提示 <200ms 且准确",
+              not race_errors and alert_ms < 200.0
+              and {v["post_id"] for v in vacant} == expected_vacant,
+              f"reassigns=2400 alert={alert_ms:.3f}ms vacant={len(vacant)} errors={race_errors}",
+              alert_ms=round(alert_ms, 3))
+    rep.sections["handover"] = {
+        "n_posts": len(posts), "delayed_junctions": len(delay_nodes),
+        "pressure_max_abs_diff": batch["max_abs_diff"],
+        "top_priority": [{"post_id": r["post_id"], "load": r["load"]} for r in priority[:5]],
+        "concurrent_alert_ms": round(alert_ms, 3),
+    }
 
     # ---- 7. performance gate --------------------------------------------------
     perf: dict[str, Any] = {}

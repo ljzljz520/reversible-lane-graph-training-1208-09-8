@@ -2,7 +2,7 @@
 # End-to-end delivery check for TidalNet:
 #   1. build the C++ core
 #   2. run the unittest suite
-#   3. run the 20-item acceptance suite (incl. 400k-edge perf gate)
+#   3. run the 26-item acceptance suite (incl. 400k-edge perf gate and handover)
 #   4. smoke the web/API surface on a 4-worker SO_REUSEPORT server and
 #      run the HTTP load gate (>=5000 QPS, P95<100ms)
 #   5. exercise the interactive control APIs on a fresh 1-worker server
@@ -73,7 +73,7 @@ bash "$ROOT/scripts/build_native.sh"
 echo "== [2/5] unittest suite =="
 python3 -m tidalnet test
 
-echo "== [3/5] acceptance suite (20 checks incl. perf) =="
+echo "== [3/5] acceptance suite (26 checks incl. perf and handover) =="
 python3 -m tidalnet verify
 
 echo "== [4/5] 4-worker HTTP server smoke + load gate on port $PORT_A =="
@@ -178,6 +178,64 @@ assert len(d['edges']) == 188, len(d['edges'])
 print("  v2 map served: 188 directed edges")
 PY
 
+echo "  handover module smoke (pressure / sign flow / vacant / conflicts) =="
+curl -sf "$BASE_B/api/handover/pressure" -o /tmp/tidalnet_pressure.json
+python3 -I - <<'PY'
+import json
+d = json.load(open('/tmp/tidalnet_pressure.json', encoding='utf-8'))
+assert d['pass'] and d['max_abs_diff'] < 0.02, d
+rows = d['effective_version_pressure']
+assert len(rows) == 14 and [r['priority'] for r in rows] == list(range(1, 15))
+print(f"  pressure gate ok: max_abs_diff={d['max_abs_diff']} 人次, top={rows[0]['post_id']}")
+PY
+
+curl -sf "$BASE_B/api/handover/orders" -o /tmp/tidalnet_orders.json
+python3 -I - "$PORT_B" <<'PY'
+import json, sys, urllib.request
+base = "http://127.0.0.1:" + sys.argv[1]
+doc = json.load(open('/tmp/tidalnet_orders.json', encoding='utf-8'))
+assert doc['n_posts'] == 14 and len(doc['orders']) == 14
+target = next(o for o in doc['orders'] if o['state'] == 'planned')
+pid, eff, officer = target['post']['post_id'], target['post']['effective_flip_s'], target['post']['officer']
+
+def post(path, payload):
+    req = urllib.request.Request(base + path,
+                                 data=json.dumps(payload).encode('utf-8'),
+                                 headers={'Content-Type': 'application/json'}, method='POST')
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode('utf-8'))
+
+# 撞名消歧：显示名在两区撞名必须 409，post_id 才能定位。
+st, d = post('/api/handover/handoff', {'post': '中心岗', 'officer': officer, 'at': eff + 1})
+assert st == 409 and d['code'] == 'AMBIGUOUS_POST', (st, d)
+# 灯控未生效就交岗：原岗继续值守。
+st, d = post('/api/handover/handoff', {'post': pid, 'officer': officer, 'at': eff + 1})
+assert st == 409 and d['code'] == 'HOLD-POST', (st, d)
+# 三段签认闭环。
+for path, payload in (
+    ('/api/handover/light', {'post': pid, 'at': eff, 'operator': '指挥席-1'}),
+    ('/api/handover/handoff', {'post': pid, 'officer': officer, 'at': eff + 5}),
+    ('/api/handover/accept', {'post': pid, 'officer': 'SMOKE-RELAY', 'at': eff + 9}),
+):
+    st, d = post(path, payload)
+    assert st == 200, (path, st, d)
+assert d['order']['state'] == 'completed'
+# 回溯链完整。
+with urllib.request.urlopen(f'{base}/api/handover/trace?post={pid}') as r:
+    tr = json.loads(r.read().decode('utf-8'))
+assert [x['kind'] for x in tr['attendance_ledger']] == ['light-effective', 'handoff', 'accept']
+# 已接岗警员跨区调派被锁死。
+with urllib.request.urlopen(f'{base}/api/handover/vacant?at={eff + 60}') as r:
+    vac = json.loads(r.read().decode('utf-8'))['vacant']
+other = next(v['post_id'] for v in vac if v['post_id'] != pid)
+st, d = post('/api/handover/reassign', {'post': other, 'officer': 'SMOKE-RELAY', 'at': eff + 20})
+assert st == 409 and d['code'] == 'PERSON-CONFLICT', (st, d)
+print(f"  handover lifecycle ok: {pid} closed, cross-district conflict blocked, trace ledger intact")
+PY
+
 echo
-echo "ALL CHECKS PASSED: native build, unit tests, acceptance 20/20,"
+echo "ALL CHECKS PASSED: native build, unit tests, acceptance 26/26,"
 echo "HTTP QPS/P95 gate, UI asset and control-plane APIs."

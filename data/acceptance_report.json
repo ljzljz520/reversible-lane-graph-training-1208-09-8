@@ -1,6 +1,6 @@
 {
   "format": "tidalnet/acceptance-report/1",
-  "elapsed_s": 2.5,
+  "elapsed_s": 3.0,
   "overall_pass": true,
   "checks": [
     {
@@ -101,28 +101,90 @@
       "detail": "targets=2 ANN1-TARGET-44:changed=True,valid=True; ANN1-TARGET-45:changed=True,valid=True"
     },
     {
+      "id": "HO-FIXTURE",
+      "name": "两辖区岗点与 20 个临时延后换向路口夹具齐全",
+      "pass": true,
+      "detail": "posts=14 delayed=20"
+    },
+    {
+      "id": "HO-PRESSURE-GATE",
+      "name": "新旧图同批推断 vs 生效图单图独立推断误差 < 0.02 人次",
+      "pass": true,
+      "detail": "max_abs_diff=0.0000 人次 (门限 0.02)",
+      "tolerance": 0.02
+    },
+    {
+      "id": "HO-PRIORITY",
+      "name": "移交优先级按换向生效后通行压力降序全序排列",
+      "pass": true,
+      "detail": "top3=E-06:29,W-05:25,W-04:22"
+    },
+    {
+      "id": "HO-VERSION-LOCK",
+      "name": "交接单严格绑定生效版图，错版出单被拒绝",
+      "pass": true,
+      "detail": "bound=v1-base"
+    },
+    {
+      "id": "HO-DELAY-20",
+      "name": "20 个临时延后路口全部顺延到岗点移交计划",
+      "pass": true,
+      "detail": "rolled_posts=11 junctions=20"
+    },
+    {
+      "id": "HO-HOLD-POST",
+      "name": "预定时刻到但灯控未切换，原岗必须继续顶岗不得提前撤人",
+      "pass": true,
+      "detail": "codes=['HOLD-POST', 'LIGHT-NOT-EFFECTIVE'] post=W-01"
+    },
+    {
+      "id": "HO-TRACE",
+      "name": "每张移交单可回溯灯控生效签与交/接岗现场签到",
+      "pass": true,
+      "detail": "ledger=['light-effective', 'handoff', 'accept']"
+    },
+    {
+      "id": "HO-NAME-COLLISION",
+      "name": "两区撞名岗按各自方位/post_id 分别签收不混淆",
+      "pass": true,
+      "detail": "撞名=南门岗×2,中心岗×2"
+    },
+    {
+      "id": "HO-PERSON-UNIQUE",
+      "name": "人岗唯一锁死，已接岗者跨区调派被拒绝",
+      "pass": true,
+      "detail": "code=PERSON-CONFLICT"
+    },
+    {
+      "id": "HO-CONCURRENT",
+      "name": "3 席并发改派 800 次无错乱，空岗提示 <200ms 且准确",
+      "pass": true,
+      "detail": "reassigns=2400 alert=0.023ms vacant=13 errors=[]",
+      "alert_ms": 0.023
+    },
+    {
       "id": "PERF-QPS",
       "name": "聚合吞吐 >= 5000 站对查询/秒",
       "pass": true,
-      "detail": "qps=7402.7 over 0.675s (index=4621, td_fallback=379)"
+      "detail": "qps=7358.1 over 0.68s (index=4621, td_fallback=379)"
     },
     {
       "id": "PERF-P95-BEFORE",
       "name": "换向之前 P95 延迟 <= 100ms",
       "pass": true,
-      "detail": "p95=6.9072ms p50=0.0069ms max=26.5719ms"
+      "detail": "p95=7.0808ms p50=0.0086ms max=28.3956ms"
     },
     {
       "id": "PERF-P95-AFTER",
       "name": "换向之后 P95 延迟 <= 100ms",
       "pass": true,
-      "detail": "p95=0.02ms p50=0.0065ms max=0.0672ms"
+      "detail": "p95=0.0294ms p50=0.0077ms max=0.1537ms"
     },
     {
       "id": "PERF-EXACT-FALLBACK",
       "name": "精确 TD 回退（含跨换向）单查询 P95 <= 100ms",
       "pass": true,
-      "detail": "p95=7.409ms max=14.233ms"
+      "detail": "p95=9.499ms max=17.683ms"
     }
   ],
   "sections": {
@@ -1587,35 +1649,63 @@
         }
       ]
     },
+    "handover": {
+      "n_posts": 14,
+      "delayed_junctions": 20,
+      "pressure_max_abs_diff": 0.0,
+      "top_priority": [
+        {
+          "post_id": "E-06",
+          "load": 29.0
+        },
+        {
+          "post_id": "W-05",
+          "load": 25.0
+        },
+        {
+          "post_id": "W-04",
+          "load": 22.0
+        },
+        {
+          "post_id": "E-07",
+          "load": 19.0
+        },
+        {
+          "post_id": "E-03",
+          "load": 16.0
+        }
+      ],
+      "concurrent_alert_ms": 0.023
+    },
     "performance": {
       "kind": "engine-pool",
       "bin": "/workspace/data/big_map_402x250.tnb",
       "workers": 4,
       "queries": 5000,
-      "wall_s": 0.675,
-      "worker_busy_max_s": 0.673,
-      "qps": 7402.7,
-      "worker_saturated_qps": 7432.6,
+      "wall_s": 0.68,
+      "worker_busy_max_s": 0.667,
+      "qps": 7358.1,
+      "worker_saturated_qps": 7493.0,
       "unreachable": 0,
       "index_hits": 4621,
       "dijkstra_fallbacks": 379,
-      "overall_p95_ms": 2.8973,
+      "overall_p95_ms": 3.0356,
       "regimes": {
         "before": {
           "count": 2500,
-          "p50_ms": 0.0069,
-          "p95_ms": 6.9072,
-          "p99_ms": 15.6753,
-          "max_ms": 26.5719,
-          "mean_ms": 0.9591
+          "p50_ms": 0.0086,
+          "p95_ms": 7.0808,
+          "p99_ms": 15.3597,
+          "max_ms": 28.3956,
+          "mean_ms": 0.9759
         },
         "after": {
           "count": 2500,
-          "p50_ms": 0.0065,
-          "p95_ms": 0.02,
-          "p99_ms": 0.0345,
-          "max_ms": 0.0672,
-          "mean_ms": 0.0083
+          "p50_ms": 0.0077,
+          "p95_ms": 0.0294,
+          "p99_ms": 0.0571,
+          "max_ms": 0.1537,
+          "mean_ms": 0.0109
         }
       },
       "gate": {
@@ -1626,10 +1716,10 @@
       },
       "exact_td_probe": {
         "queries": 300,
-        "p50_ms": 1.468,
-        "p95_ms": 7.409,
-        "p99_ms": 10.372,
-        "max_ms": 14.233
+        "p50_ms": 1.961,
+        "p95_ms": 9.499,
+        "p99_ms": 14.057,
+        "max_ms": 17.683
       }
     }
   }

@@ -1,0 +1,352 @@
+{
+  "format": "tidalnet/handover-fixture/1",
+  "seed": 20261210,
+  "scheduled_flip_s": 27000.0,
+  "districts": [
+    "西区",
+    "东区"
+  ],
+  "delayed_junctions": [
+    {
+      "node_id": 1,
+      "delay_s": 480.0,
+      "effective_flip_s": 27480.0,
+      "effective_flip_clock": "07:38:00",
+      "owner_post_node": 0
+    },
+    {
+      "node_id": 2,
+      "delay_s": 345.0,
+      "effective_flip_s": 27345.0,
+      "effective_flip_clock": "07:35:45",
+      "owner_post_node": 2
+    },
+    {
+      "node_id": 4,
+      "delay_s": 270.0,
+      "effective_flip_s": 27270.0,
+      "effective_flip_clock": "07:34:30",
+      "owner_post_node": 4
+    },
+    {
+      "node_id": 8,
+      "delay_s": 315.0,
+      "effective_flip_s": 27315.0,
+      "effective_flip_clock": "07:35:15",
+      "owner_post_node": 6
+    },
+    {
+      "node_id": 9,
+      "delay_s": 675.0,
+      "effective_flip_s": 27675.0,
+      "effective_flip_clock": "07:41:15",
+      "owner_post_node": 0
+    },
+    {
+      "node_id": 10,
+      "delay_s": 285.0,
+      "effective_flip_s": 27285.0,
+      "effective_flip_clock": "07:34:45",
+      "owner_post_node": 0
+    },
+    {
+      "node_id": 11,
+      "delay_s": 600.0,
+      "effective_flip_s": 27600.0,
+      "effective_flip_clock": "07:40:00",
+      "owner_post_node": 2
+    },
+    {
+      "node_id": 12,
+      "delay_s": 345.0,
+      "effective_flip_s": 27345.0,
+      "effective_flip_clock": "07:35:45",
+      "owner_post_node": 2
+    },
+    {
+      "node_id": 13,
+      "delay_s": 270.0,
+      "effective_flip_s": 27270.0,
+      "effective_flip_clock": "07:34:30",
+      "owner_post_node": 4
+    },
+    {
+      "node_id": 16,
+      "delay_s": 90.0,
+      "effective_flip_s": 27090.0,
+      "effective_flip_clock": "07:31:30",
+      "owner_post_node": 6
+    },
+    {
+      "node_id": 27,
+      "delay_s": 375.0,
+      "effective_flip_s": 27375.0,
+      "effective_flip_clock": "07:36:15",
+      "owner_post_node": 18
+    },
+    {
+      "node_id": 33,
+      "delay_s": 270.0,
+      "effective_flip_s": 27270.0,
+      "effective_flip_clock": "07:34:30",
+      "owner_post_node": 24
+    },
+    {
+      "node_id": 35,
+      "delay_s": 105.0,
+      "effective_flip_s": 27105.0,
+      "effective_flip_clock": "07:31:45",
+      "owner_post_node": 26
+    },
+    {
+      "node_id": 38,
+      "delay_s": 375.0,
+      "effective_flip_s": 27375.0,
+      "effective_flip_clock": "07:36:15",
+      "owner_post_node": 38
+    },
+    {
+      "node_id": 40,
+      "delay_s": 315.0,
+      "effective_flip_s": 27315.0,
+      "effective_flip_clock": "07:35:15",
+      "owner_post_node": 40
+    },
+    {
+      "node_id": 42,
+      "delay_s": 90.0,
+      "effective_flip_s": 27090.0,
+      "effective_flip_clock": "07:31:30",
+      "owner_post_node": 42
+    },
+    {
+      "node_id": 43,
+      "delay_s": 660.0,
+      "effective_flip_s": 27660.0,
+      "effective_flip_clock": "07:41:00",
+      "owner_post_node": 42
+    },
+    {
+      "node_id": 45,
+      "delay_s": 390.0,
+      "effective_flip_s": 27390.0,
+      "effective_flip_clock": "07:36:30",
+      "owner_post_node": 38
+    },
+    {
+      "node_id": 48,
+      "delay_s": 330.0,
+      "effective_flip_s": 27330.0,
+      "effective_flip_clock": "07:35:30",
+      "owner_post_node": 49
+    },
+    {
+      "node_id": 49,
+      "delay_s": 525.0,
+      "effective_flip_s": 27525.0,
+      "effective_flip_clock": "07:38:45",
+      "owner_post_node": 49
+    }
+  ],
+  "posts": [
+    {
+      "post_id": "W-01",
+      "district": "西区",
+      "node_id": 0,
+      "display_name": "ST_PORT",
+      "bearing": "南西(网格0列0行)",
+      "officer": "W01",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 675.0,
+      "effective_flip_s": 27675.0,
+      "delayed_junctions": [
+        1,
+        9,
+        10
+      ]
+    },
+    {
+      "post_id": "W-02",
+      "district": "西区",
+      "node_id": 2,
+      "display_name": "南门岗",
+      "bearing": "南西(网格2列0行)",
+      "officer": "W02",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 600.0,
+      "effective_flip_s": 27600.0,
+      "delayed_junctions": [
+        2,
+        11,
+        12
+      ]
+    },
+    {
+      "post_id": "E-01",
+      "district": "东区",
+      "node_id": 4,
+      "display_name": "ST_SOUTH_HUB",
+      "bearing": "中轴线(网格4列0行)",
+      "officer": "E01",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 270.0,
+      "effective_flip_s": 27270.0,
+      "delayed_junctions": [
+        4,
+        13
+      ]
+    },
+    {
+      "post_id": "E-02",
+      "district": "东区",
+      "node_id": 6,
+      "display_name": "南门岗",
+      "bearing": "南东(网格6列0行)",
+      "officer": "E02",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 315.0,
+      "effective_flip_s": 27315.0,
+      "delayed_junctions": [
+        8,
+        16
+      ]
+    },
+    {
+      "post_id": "W-03",
+      "district": "西区",
+      "node_id": 18,
+      "display_name": "ST_WEST_GATE",
+      "bearing": "南西(网格0列2行)",
+      "officer": "W03",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 375.0,
+      "effective_flip_s": 27375.0,
+      "delayed_junctions": [
+        27
+      ]
+    },
+    {
+      "post_id": "W-04",
+      "district": "西区",
+      "node_id": 20,
+      "display_name": "中心岗",
+      "bearing": "南西(网格2列2行)",
+      "officer": "W04",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 0.0,
+      "effective_flip_s": 27000.0,
+      "delayed_junctions": []
+    },
+    {
+      "post_id": "E-03",
+      "district": "东区",
+      "node_id": 22,
+      "display_name": "ST_CENTRAL",
+      "bearing": "中轴线(网格4列2行)",
+      "officer": "E03",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 0.0,
+      "effective_flip_s": 27000.0,
+      "delayed_junctions": []
+    },
+    {
+      "post_id": "E-04",
+      "district": "东区",
+      "node_id": 24,
+      "display_name": "中心岗",
+      "bearing": "南东(网格6列2行)",
+      "officer": "E04",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 270.0,
+      "effective_flip_s": 27270.0,
+      "delayed_junctions": [
+        33
+      ]
+    },
+    {
+      "post_id": "E-05",
+      "district": "东区",
+      "node_id": 26,
+      "display_name": "ST_EAST_GATE",
+      "bearing": "南东(网格8列2行)",
+      "officer": "E05",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 105.0,
+      "effective_flip_s": 27105.0,
+      "delayed_junctions": [
+        35
+      ]
+    },
+    {
+      "post_id": "W-05",
+      "district": "西区",
+      "node_id": 38,
+      "display_name": "ST_NORTH_WEST",
+      "bearing": "北西(网格2列4行)",
+      "officer": "W05",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 390.0,
+      "effective_flip_s": 27390.0,
+      "delayed_junctions": [
+        38,
+        45
+      ]
+    },
+    {
+      "post_id": "E-06",
+      "district": "东区",
+      "node_id": 40,
+      "display_name": "ST_NORTH_HUB",
+      "bearing": "中轴线(网格4列4行)",
+      "officer": "E06",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 315.0,
+      "effective_flip_s": 27315.0,
+      "delayed_junctions": [
+        40
+      ]
+    },
+    {
+      "post_id": "E-07",
+      "district": "东区",
+      "node_id": 42,
+      "display_name": "ST_NORTH_EAST",
+      "bearing": "北东(网格6列4行)",
+      "officer": "E07",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 660.0,
+      "effective_flip_s": 27660.0,
+      "delayed_junctions": [
+        42,
+        43
+      ]
+    },
+    {
+      "post_id": "E-08",
+      "district": "东区",
+      "node_id": 49,
+      "display_name": "ST_NORTH_GATE",
+      "bearing": "中轴线(网格4列5行)",
+      "officer": "E08",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 525.0,
+      "effective_flip_s": 27525.0,
+      "delayed_junctions": [
+        48,
+        49
+      ]
+    },
+    {
+      "post_id": "E-09",
+      "district": "东区",
+      "node_id": 53,
+      "display_name": "ST_AIRPORT",
+      "bearing": "北东(网格8列5行)",
+      "officer": "E09",
+      "scheduled_flip_s": 27000.0,
+      "delay_s": 0.0,
+      "effective_flip_s": 27000.0,
+      "delayed_junctions": []
+    }
+  ]
+}
